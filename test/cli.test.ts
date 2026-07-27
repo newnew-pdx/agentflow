@@ -62,7 +62,7 @@ test('CLI init writes AgentFlow state only inside its explicit temporary cwd', a
     const configPath = path.join(fixture.agentDirectory, 'config.yaml');
 
     assert.equal(result.exitCode, 0, result.stderr);
-    assert.match(result.stdout, /already initialized/);
+    assert.match(result.stdout, /initialized successfully/);
     await access(configPath);
     assert.equal(path.relative(fixture.directory, configPath).startsWith('..'), false);
   });

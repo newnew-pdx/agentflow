@@ -22,7 +22,9 @@ export async function createTemporaryDirectoryFixture(): Promise<TemporaryDirect
   const agentDirectory = path.join(directory, '.agent');
   const homeDirectory = path.join(directory, 'home');
   const tempDirectory = path.join(directory, 'tmp');
-  await Promise.all([mkdir(agentDirectory), mkdir(homeDirectory), mkdir(tempDirectory)]);
+  // Leave .agent absent so CLI tests can exercise a first-time initialization.
+  // The path is still exposed as the only permitted location for AgentFlow state.
+  await Promise.all([mkdir(homeDirectory), mkdir(tempDirectory)]);
 
   return {
     directory,
