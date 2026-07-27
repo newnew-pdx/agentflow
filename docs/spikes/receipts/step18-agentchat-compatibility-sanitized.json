@@ -1,0 +1,67 @@
+{
+  "step": "Step18",
+  "kind": "agentchat-compatibility-spike",
+  "receiptPolicy": "sanitized-summary; raw receipts retained locally and ignored",
+  "platform": {
+    "os": "Windows",
+    "node": "v24.14.1",
+    "agentChatRoot": "<AGENTCHAT_ROOT>",
+    "agentChatEntry": "<AGENTCHAT_ROOT>/skills/AgentChat-OneWeb/index.js",
+    "agentChatCommit": "ea21cb359da0283b95f6ae56d3c1aee89ad7c819"
+  },
+  "chrome": {
+    "cdpPort": 9223,
+    "profile": "<AGENTCHAT_RUNTIME>/chrome-profile",
+    "usedDefaultProfile": false
+  },
+  "scenarios": [
+    {
+      "scenario": "gemini-smoke-1",
+      "exitCode": 9,
+      "providerUsed": null,
+      "providersTried": ["gemini"],
+      "outcome": "response-selector timeout"
+    },
+    {
+      "scenario": "gemini-smoke-2",
+      "exitCode": 0,
+      "providerUsed": "Gemini",
+      "providersTried": ["gemini"],
+      "stdout": "AGENTFLOW_STEP18_SMOKE_OK\nRUN_ID=SMOKE_2\n"
+    },
+    {
+      "scenario": "agentchat-timeout",
+      "argument": "--timeout=1",
+      "exitCode": 10,
+      "outcome": "total_timeout",
+      "timeoutUnit": "seconds"
+    },
+    {
+      "scenario": "chatgpt-smoke-1",
+      "providerUnderTest": "ChatGPT",
+      "exitCode": 0,
+      "providerUsed": "ChatGPT",
+      "providersTried": ["chatgpt"],
+      "stdout": "AGENTFLOW_STEP18_CHATGPT_OK\nRUN_ID=CHATGPT_SMOKE_1\n",
+      "bodyStream": "stdout",
+      "diagnosticAndReceiptStream": "stderr"
+    },
+    {
+      "scenario": "chatgpt-smoke-2",
+      "providerUnderTest": "ChatGPT",
+      "exitCode": 0,
+      "providerUsed": "ChatGPT",
+      "providersTried": ["chatgpt"],
+      "stdout": "AGENTFLOW_STEP18_CHATGPT_OK\nRUN_ID=CHATGPT_SMOKE_2\n",
+      "bodyStream": "stdout",
+      "diagnosticAndReceiptStream": "stderr"
+    }
+  ],
+  "cleanup": {
+    "managedChromeStopped": true,
+    "cdpPortReleased": true,
+    "dedicatedProfilePreserved": true,
+    "agentChatNodeProcessesRemaining": false,
+    "agentflowStateChanged": false
+  }
+}
