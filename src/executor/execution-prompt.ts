@@ -117,7 +117,7 @@ function renderExecutionPrompt(input: {
 }): string {
   const { task, contextStatus, fixContext } = input;
   const runId = task.runId ?? 'R001';
-  const acceptanceCommands = task.acceptanceCommands.length > 0 ? task.acceptanceCommands : ['npm run build'];
+  const acceptanceProfile = task.acceptanceProfile ?? 'not configured';
 
   return `# Execution Request
 
@@ -164,7 +164,7 @@ ${renderList(task.constraints)}
 请在完成修改后运行：
 
 \`\`\`bash
-${acceptanceCommands.join('\n')}
+Local acceptance profile: ${acceptanceProfile}
 \`\`\`
 
 ${renderFixContext(task.stepId, runId, fixContext)}

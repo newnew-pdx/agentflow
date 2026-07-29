@@ -12,8 +12,8 @@ const sectionAliases: Record<string, keyof WebPlanCandidate> = {
   'out of scope': 'outOfScope',
   outofscope: 'outOfScope',
   constraints: 'constraints',
-  'acceptance commands': 'acceptanceCommands',
-  acceptancecommands: 'acceptanceCommands',
+  'acceptance profile': 'acceptanceProfile',
+  acceptanceprofile: 'acceptanceProfile',
   'context files': 'contextFiles',
   contextfiles: 'contextFiles',
 };
@@ -61,7 +61,7 @@ function parseMarkdownCandidate(source: string): WebPlanCandidate {
     const key = sectionAliases[normalizeTitle(rawTitle)];
     if (!key) continue;
 
-    if (key === 'goal' || key === 'background') {
+    if (key === 'goal' || key === 'background' || key === 'acceptanceProfile') {
       candidate[key] = body.trim();
     } else {
       candidate[key] = parseListLikeSection(body);

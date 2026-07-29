@@ -1,91 +1,51 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { taskPacketSchema, type TaskPacket } from '../protocols/task-packet.js';
+import { resolveAcceptanceProfile } from '../acceptance/acceptance-policy.js';
 import { getRunDirectory, getTaskPacketPath, readStepState, writeJson, writeStepState } from '../workflow/step-store.js';
-import { runCommand } from './command-runner.js';
+import { runAcceptanceCheck, type CommandRunner } from './command-runner.js';
 import type { VerificationResult } from './verification-result.js';
 
-export type VerifyStepResult = {
-  stateStatus: 'VERIFIED' | 'BLOCKED';
-  result: VerificationResult;
-};
+export type VerifyStepResult = { stateStatus: 'VERIFIED' | 'BLOCKED'; result: VerificationResult };
 
-export async function verifyStep(stepId: string, cwd: string = process.cwd()): Promise<VerifyStepResult | undefined> {
+export async function verifyStep(stepId: string, projectRoot: string = process.cwd(), runner: CommandRunner = runAcceptanceCheck): Promise<VerifyStepResult | undefined> {
   const state = await readStepState(stepId);
   if (!state) return undefined;
-
   const runId = state.currentRunId;
-  const taskPath = getTaskPacketPath(stepId, runId);
-  const task = await readTaskPacket(taskPath);
-  const commands = task.acceptanceCommands;
+  const task = await readTaskPacket(getTaskPacketPath(stepId, runId));
   const createdAt = new Date().toISOString();
-
-  if (commands.length === 0) {
-    const result: VerificationResult = {
-      stepId,
-      runId,
-      createdAt,
-      status: 'skipped',
-      commands: [],
-      summary: { total: 0, passed: 0, failed: 0 },
-    };
+  const blocked = async (reason: string): Promise<VerifyStepResult> => {
+    const result: VerificationResult = { stepId, runId, createdAt, status: 'blocked', reason, commands: [], summary: { total: 0, passed: 0, failed: 0 } };
     await writeVerification(stepId, runId, result, state, 'BLOCKED');
     return { stateStatus: 'BLOCKED', result };
-  }
-
-  const commandResults = [];
-  for (const command of commands) {
-    commandResults.push(await runCommand(command, { cwd }));
-  }
-
-  const passed = commandResults.filter((result) => result.status === 'passed').length;
-  const failed = commandResults.length - passed;
-  const status = failed === 0 ? 'passed' : 'failed';
-  const stateStatus = status === 'passed' ? 'VERIFIED' : 'BLOCKED';
-  const result: VerificationResult = {
-    stepId,
-    runId,
-    createdAt,
-    status,
-    commands: commandResults,
-    summary: {
-      total: commandResults.length,
-      passed,
-      failed,
-    },
   };
-
+  if (task.acceptanceCommands !== undefined) return blocked('legacy_acceptance_commands_rejected');
+  if (!task.acceptanceProfile) return blocked('acceptance_policy_required');
+  const policy = resolveAcceptanceProfile(task.acceptanceProfile, projectRoot);
+  if (!policy.ok) return blocked(policy.reason);
+  for (const check of policy.checks) {
+    try { if (!(await stat(check.cwd)).isDirectory()) return blocked('acceptance_cwd_invalid'); }
+    catch { return blocked('acceptance_cwd_invalid'); }
+  }
+  const commands = [];
+  for (const check of policy.checks) {
+    const result = await runner(check, task.acceptanceProfile);
+    commands.push(result);
+    if (result.status !== 'passed') break;
+  }
+  const passed = commands.filter((result) => result.status === 'passed').length;
+  const failed = commands.length - passed;
+  const result: VerificationResult = { stepId, runId, createdAt, status: failed === 0 ? 'passed' : 'failed', commands, summary: { total: commands.length, passed, failed } };
+  const stateStatus = result.status === 'passed' ? 'VERIFIED' : 'BLOCKED';
   await writeVerification(stepId, runId, result, state, stateStatus);
   return { stateStatus, result };
 }
 
 async function readTaskPacket(taskPath: string): Promise<TaskPacket> {
-  const source = await readFile(taskPath, 'utf8');
-  return taskPacketSchema.parse(JSON.parse(source));
+  return taskPacketSchema.parse(JSON.parse(await readFile(taskPath, 'utf8')));
 }
-
-async function writeVerification(
-  stepId: string,
-  runId: string,
-  result: VerificationResult,
-  state: NonNullable<Awaited<ReturnType<typeof readStepState>>>,
-  stateStatus: 'VERIFIED' | 'BLOCKED',
-): Promise<void> {
+async function writeVerification(stepId: string, runId: string, result: VerificationResult, state: NonNullable<Awaited<ReturnType<typeof readStepState>>>, stateStatus: 'VERIFIED' | 'BLOCKED'): Promise<void> {
   const now = new Date().toISOString();
   await writeJson(getTestsPath(stepId, runId), result);
-  await writeStepState(stepId, {
-    ...state,
-    status: stateStatus,
-    updatedAt: now,
-    verification: {
-      status: result.status,
-      verifiedAt: now,
-      commands: result.summary.total,
-      passed: result.summary.passed,
-      failed: result.summary.failed,
-    },
-  });
+  await writeStepState(stepId, { ...state, status: stateStatus, updatedAt: now, verification: { status: result.status, verifiedAt: now, commands: result.summary.total, passed: result.summary.passed, failed: result.summary.failed } });
 }
-
-export function getTestsPath(stepId: string, runId: string): string {
-  return `${getRunDirectory(stepId, runId)}/tests.json`;
-}
+export function getTestsPath(stepId: string, runId: string): string { return `${getRunDirectory(stepId, runId)}/tests.json`; }

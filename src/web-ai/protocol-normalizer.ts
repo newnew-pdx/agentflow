@@ -7,7 +7,7 @@ export type WebPlanCandidate = {
   outOfScope?: unknown;
   contextFiles?: unknown;
   constraints?: unknown;
-  acceptanceCommands?: unknown;
+  acceptanceProfile?: unknown;
   requiresApproval?: unknown;
 };
 
@@ -27,9 +27,9 @@ export function normalizeTaskPacketCandidate(input: {
     background: asOptionalString(candidate.background),
     scope: asStringArray(candidate.scope),
     outOfScope: asStringArray(candidate.outOfScope),
-    contextFiles: withDefault(asStringArray(candidate.contextFiles), ['.agent/generated/context-pack.md']),
+    contextFiles: defaultContextFiles(asStringArray(candidate.contextFiles)),
     constraints: asStringArray(candidate.constraints),
-    acceptanceCommands: withDefault(asStringArray(candidate.acceptanceCommands), ['npm run build']),
+    acceptanceProfile: asOptionalString(candidate.acceptanceProfile),
     requiresApproval: typeof candidate.requiresApproval === 'boolean' ? candidate.requiresApproval : true,
     createdAt: input.createdAt,
   });
@@ -53,6 +53,6 @@ function asStringArray(value: unknown): string[] {
     .filter((item) => item.length > 0);
 }
 
-function withDefault(value: string[], fallback: string[]): string[] {
-  return value.length > 0 ? value : fallback;
+function defaultContextFiles(value: string[]): string[] {
+  return value.length > 0 ? value : ['.agent/generated/context-pack.md'];
 }

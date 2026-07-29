@@ -10,17 +10,17 @@ function findingToScope(finding: ReviewResult['findings'][number], index: number
   return `修复审查问题 ${index + 1}${file}：${finding.problem}${requiredFix}`;
 }
 
-async function readSourceAcceptanceCommands(stepId: string, sourceRunId: string): Promise<string[]> {
+async function readSourceAcceptanceProfile(stepId: string, sourceRunId: string): Promise<string> {
   const sourceTaskPath = getTaskPacketPath(stepId, sourceRunId);
-  if (!(await pathExists(sourceTaskPath))) return ['npm run build'];
+  if (!(await pathExists(sourceTaskPath))) return 'node.standard';
 
   try {
     const source = JSON.parse(await readFile(sourceTaskPath, 'utf8')) as Partial<TaskPacket>;
-    return Array.isArray(source.acceptanceCommands) && source.acceptanceCommands.length > 0
-      ? source.acceptanceCommands.filter((command): command is string => typeof command === 'string' && command.trim().length > 0)
-      : ['npm run build'];
+    return typeof source.acceptanceProfile === 'string' && source.acceptanceProfile.trim()
+      ? source.acceptanceProfile.trim()
+      : 'node.standard';
   } catch {
-    return ['npm run build'];
+    return 'node.standard';
   }
 }
 
@@ -65,7 +65,7 @@ export async function createFixTaskPacket(input: {
       '不要大范围重构无关代码',
       '修复完成后需要重新验证',
     ],
-    acceptanceCommands: await readSourceAcceptanceCommands(review.stepId, review.runId),
+    acceptanceProfile: await readSourceAcceptanceProfile(review.stepId, review.runId),
     requiresApproval: true,
     createdAt,
   });

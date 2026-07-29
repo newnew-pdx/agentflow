@@ -68,7 +68,7 @@ export type StepState = {
   executionResult?: StepExecutionSummary;
   review?: StepReviewSummary;
   verification?: {
-    status: 'passed' | 'failed' | 'skipped';
+    status: 'passed' | 'failed' | 'blocked';
     verifiedAt: string;
     commands: number;
     passed: number;

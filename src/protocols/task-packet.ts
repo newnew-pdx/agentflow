@@ -16,7 +16,12 @@ export const taskPacketSchema = z.object({
   // contextFiles 只记录路径，不直接嵌入文件内容；后续可由 context pack 负责装载上下文。
   contextFiles: z.array(z.string()),
   constraints: z.array(z.string()),
-  acceptanceCommands: z.array(z.string()),
+  // TaskPacket may select one locally trusted acceptance profile. It never
+  // carries an executable command, arguments, cwd, environment, or timeout.
+  acceptanceProfile: z.string().trim().min(1).optional(),
+  // Retained solely so historical packets can be read and safely rejected by
+  // verify. This field is never interpreted as a command.
+  acceptanceCommands: z.array(z.string()).optional(),
   // true 表示执行前需要人工确认，适合破坏性操作或不确定性较高的任务。
   requiresApproval: z.boolean(),
   createdAt: createdAtSchema,

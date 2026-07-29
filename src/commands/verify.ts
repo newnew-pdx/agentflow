@@ -20,15 +20,12 @@ export async function verifyCommand(stepId: string): Promise<void> {
     }
 
     const { result, stateStatus } = verified;
-    if (result.status === 'skipped') {
-      console.log('No acceptance commands found. Verification skipped.');
-    }
-
     console.log(`Verification finished for ${stepId} / ${result.runId}`);
     console.log(`Commands: ${result.summary.total}`);
     console.log(`Passed: ${result.summary.passed}`);
     console.log(`Failed: ${result.summary.failed}`);
     console.log(`Result: ${stateStatus}`);
+    if (result.reason) console.log(`Reason: ${result.reason}`);
   } catch (error: unknown) {
     if (error instanceof ZodError) {
       console.error('TaskPacket validation failed.');

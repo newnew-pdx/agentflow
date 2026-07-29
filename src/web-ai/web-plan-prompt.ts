@@ -70,7 +70,7 @@ JSON 至少包含：
   "outOfScope": ["..."],
   "contextFiles": [".agent/generated/context-pack.md"],
   "constraints": ["..."],
-  "acceptanceCommands": ["npm run build"],
+  "acceptanceProfile": "node.standard",
   "requiresApproval": true
 }
 \`\`\`

@@ -1,82 +1,60 @@
 import { spawn } from 'node:child_process';
+import type { ResolvedAcceptanceCheck } from '../acceptance/acceptance-policy.js';
 import type { VerificationCommandResult } from './verification-result.js';
-
-export type CommandRunnerOptions = {
-  cwd: string;
-  maxOutputChars?: number;
-};
 
 const defaultMaxOutputChars = 20_000;
 
-export async function runCommand(command: string, options: CommandRunnerOptions): Promise<VerificationCommandResult> {
+export type CommandRunner = (check: ResolvedAcceptanceCheck, profileId: string) => Promise<VerificationCommandResult>;
+
+export const runAcceptanceCheck: CommandRunner = async (check, profileId) => new Promise((resolve) => {
   const startedAt = new Date();
-  const maxOutputChars = options.maxOutputChars ?? defaultMaxOutputChars;
+  let stdout = '';
+  let stderr = '';
+  let stdoutTruncated = false;
+  let stderrTruncated = false;
+  let timedOut = false;
+  let spawnError: string | undefined;
+  let settled = false;
+  const append = (current: string, chunk: Buffer, stream: 'stdout' | 'stderr'): string => {
+    if (current.length >= defaultMaxOutputChars) { if (stream === 'stdout') stdoutTruncated = true; else stderrTruncated = true; return current; }
+    const next = current + chunk.toString('utf8');
+    if (next.length > defaultMaxOutputChars) { if (stream === 'stdout') stdoutTruncated = true; else stderrTruncated = true; return next.slice(0, defaultMaxOutputChars); }
+    return next;
+  };
+  // npm and Maven wrappers are .cmd files on Windows. The adapter is local and
+  // receives only policy-owned values; TaskPacket text never reaches it.
+  const processSpec = process.platform === 'win32'
+    ? { command: 'cmd.exe', args: ['/d', '/s', '/c', formatTrustedWindowsCommand(check.command, check.args)] }
+    : { command: check.command, args: check.args };
+  const child = spawn(processSpec.command, processSpec.args, { cwd: check.cwd, shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const finish = (exitCode: number | null) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timeout);
+    const finishedAt = new Date();
+    resolve({ profileId, checkId: check.id, command: check.command, args: [...check.args], cwd: check.cwd, timeoutMs: check.timeoutMs,
+      startedAt: startedAt.toISOString(), finishedAt: finishedAt.toISOString(), durationMs: finishedAt.getTime() - startedAt.getTime(),
+      exitCode, signal: null, timedOut, status: timedOut ? 'timed_out' : spawnError ? 'spawn_error' : exitCode === 0 ? 'passed' : 'failed',
+      stdout, stderr: spawnError ? append(stderr, Buffer.from(spawnError), 'stderr') : stderr, stdoutTruncated, stderrTruncated, error: spawnError });
+  };
+  child.stdout.on('data', (chunk: Buffer) => { stdout = append(stdout, chunk, 'stdout'); });
+  child.stderr.on('data', (chunk: Buffer) => { stderr = append(stderr, chunk, 'stderr'); });
+  child.once('error', (error) => { spawnError = error.message; finish(null); });
+  child.once('close', (code) => finish(code));
+  const timeout = setTimeout(() => { timedOut = true; terminateProcessTree(child.pid); child.kill(); }, check.timeoutMs);
+});
 
-  return new Promise((resolve) => {
-    const child = process.platform === 'win32'
-      ? spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], {
-          cwd: options.cwd,
-          windowsHide: true,
-        })
-      : spawn('/bin/sh', ['-c', command], {
-          cwd: options.cwd,
-        });
+function formatTrustedWindowsCommand(command: string, args: readonly string[]): string {
+  return [command, ...args].map(quoteWindowsArgument).join(' ');
+}
 
-    let stdout = '';
-    let stderr = '';
-    let truncated = false;
+function quoteWindowsArgument(value: string): string {
+  if (/^[a-zA-Z0-9._:/=-]+$/.test(value)) return value;
+  return `"${value.replace(/([\\"])/g, '\\$1')}"`;
+}
 
-    const append = (current: string, chunk: Buffer): string => {
-      if (current.length >= maxOutputChars) {
-        truncated = true;
-        return current;
-      }
-
-      const next = current + chunk.toString('utf8');
-      if (next.length > maxOutputChars) {
-        truncated = true;
-        return next.slice(0, maxOutputChars);
-      }
-
-      return next;
-    };
-
-    child.stdout.on('data', (chunk: Buffer) => {
-      stdout = append(stdout, chunk);
-    });
-    child.stderr.on('data', (chunk: Buffer) => {
-      stderr = append(stderr, chunk);
-    });
-
-    child.on('error', (error) => {
-      const finishedAt = new Date();
-      resolve({
-        command,
-        exitCode: 1,
-        status: 'failed',
-        startedAt: startedAt.toISOString(),
-        finishedAt: finishedAt.toISOString(),
-        durationMs: finishedAt.getTime() - startedAt.getTime(),
-        stdout,
-        stderr: append(stderr, Buffer.from(error.message)),
-        truncated: truncated || undefined,
-      });
-    });
-
-    child.on('close', (code) => {
-      const finishedAt = new Date();
-      const exitCode = code ?? 1;
-      resolve({
-        command,
-        exitCode,
-        status: exitCode === 0 ? 'passed' : 'failed',
-        startedAt: startedAt.toISOString(),
-        finishedAt: finishedAt.toISOString(),
-        durationMs: finishedAt.getTime() - startedAt.getTime(),
-        stdout,
-        stderr,
-        truncated: truncated || undefined,
-      });
-    });
-  });
+function terminateProcessTree(pid: number | undefined): void {
+  if (process.platform !== 'win32' || !pid) return;
+  const killer = spawn('taskkill.exe', ['/pid', String(pid), '/T', '/F'], { shell: false, windowsHide: true, stdio: 'ignore' });
+  killer.once('error', () => undefined);
 }

@@ -1,27 +1,12 @@
-export type VerificationCommandStatus = 'passed' | 'failed';
-export type VerificationStatus = 'passed' | 'failed' | 'skipped';
-
+export type VerificationCommandStatus = 'passed' | 'failed' | 'timed_out' | 'spawn_error';
+export type VerificationStatus = 'passed' | 'failed' | 'blocked';
 export type VerificationCommandResult = {
-  command: string;
-  exitCode: number;
-  status: VerificationCommandStatus;
-  startedAt: string;
-  finishedAt: string;
-  durationMs: number;
-  stdout: string;
-  stderr: string;
-  truncated?: boolean;
+  profileId: string; checkId: string; command: string; args: string[]; cwd: string; timeoutMs: number;
+  startedAt: string; finishedAt: string; durationMs: number; exitCode: number | null; signal: string | null;
+  timedOut: boolean; status: VerificationCommandStatus; stdout: string; stderr: string;
+  stdoutTruncated: boolean; stderrTruncated: boolean; error?: string;
 };
-
 export type VerificationResult = {
-  stepId: string;
-  runId: string;
-  createdAt: string;
-  status: VerificationStatus;
-  commands: VerificationCommandResult[];
-  summary: {
-    total: number;
-    passed: number;
-    failed: number;
-  };
+  stepId: string; runId: string; createdAt: string; status: VerificationStatus; reason?: string;
+  commands: VerificationCommandResult[]; summary: { total: number; passed: number; failed: number };
 };

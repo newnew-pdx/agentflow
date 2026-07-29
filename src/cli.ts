@@ -139,7 +139,7 @@ export function createCli(): Command {
 
   program
     .command('verify')
-    .description('Run TaskPacket acceptance commands for a Step')
+    .description('Run the locally trusted acceptance profile for a Step')
     .argument('<stepId>', 'Step ID, for example S001')
     .action(verifyCommand);
 

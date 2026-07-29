@@ -20,7 +20,7 @@ export function createInitialTaskPacket(input: {
       '不要大范围重构无关代码。',
       '保持现有功能可运行。',
     ],
-    acceptanceCommands: ['npm run build'],
+    acceptanceProfile: 'node.standard',
     requiresApproval: true,
     createdAt: input.createdAt,
   });

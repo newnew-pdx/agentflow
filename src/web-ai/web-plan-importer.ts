@@ -41,7 +41,7 @@ export async function importWebPlan(file: string): Promise<ImportWebPlanResult> 
 
   await writeText(path.join(stepDir, 'spec.md'), renderSpec(stepId, taskPacket.goal, taskPacket.background));
   await writeText(path.join(stepDir, 'plan.md'), renderPlan(stepId, taskPacket.scope, taskPacket.outOfScope, parsed.source));
-  await writeText(path.join(stepDir, 'acceptance.md'), renderAcceptance(stepId, taskPacket.acceptanceCommands, taskPacket.constraints));
+  await writeText(path.join(stepDir, 'acceptance.md'), renderAcceptance(stepId, taskPacket.acceptanceProfile, taskPacket.constraints));
 
   const state: StepState = {
     stepId,
@@ -105,13 +105,13 @@ ${renderList(outOfScope)}
 `;
 }
 
-function renderAcceptance(stepId: string, commands: string[], constraints: string[]): string {
+function renderAcceptance(stepId: string, profile: string | undefined, constraints: string[]): string {
   return `# ${stepId} 验收标准
 
 ## 验收命令
 
 \`\`\`bash
-${commands.join('\n')}
+${profile ?? 'not configured'}
 \`\`\`
 
 ## 约束
