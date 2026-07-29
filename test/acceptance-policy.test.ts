@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import test from 'node:test';
 import path from 'node:path';
 import { resolveAcceptanceProfile, resolvePolicyCwd } from '../src/acceptance/acceptance-policy.js';
 import { taskPacketSchema } from '../src/protocols/task-packet.js';
+import { createInitialTaskPacket } from '../src/workflow/task-packet-factory.js';
 import { verifyStep } from '../src/verifier/verifier.js';
-import type { CommandRunner } from '../src/verifier/command-runner.js';
+import { runAcceptanceCheck, type CommandRunner } from '../src/verifier/command-runner.js';
+import type { ResolvedAcceptanceCheck } from '../src/acceptance/acceptance-policy.js';
 import { withTemporaryDirectory } from './helpers/fixtures.js';
 
 const basePacket = {
@@ -30,6 +32,15 @@ test('node.standard resolves fixed local checks in order and rejects cwd escapes
 test('TaskPacket command injection fields are rejected by the strict schema', () => {
   const result = taskPacketSchema.safeParse({ ...basePacket, acceptanceProfile: 'node.standard', command: 'powershell.exe', args: ['&&', 'pwsh'] });
   assert.equal(result.success, false);
+});
+
+test('trusted generation writes node.standard, while verify never supplies a missing profile', async () => {
+  assert.equal(createInitialTaskPacket({ stepId: 'S001', runId: 'R001', goal: 'test', createdAt: basePacket.createdAt }).acceptanceProfile, 'node.standard');
+  await withVerificationFixture(basePacket, async (root, calls) => {
+    const result = await verifyStep('S001', root, fakeRunner(calls));
+    assert.equal(result?.result.reason, 'acceptance_policy_required');
+    assert.equal(calls.length, 0);
+  });
 });
 
 test('legacy acceptanceCommands are audited and blocked before any runner call', async () => {
@@ -70,6 +81,27 @@ test('timed-out check is audited as a failure and stops the profile', async () =
     assert.equal(result?.result.commands[0]?.timedOut, true);
     assert.equal(result?.result.commands[0]?.status, 'timed_out');
     assert.equal(calls.length, 1);
+  });
+});
+
+test('real runner times out a managed Windows process tree and its side effect stops', async () => {
+  await withTemporaryDirectory(async (fixture) => {
+    const script = path.join(fixture.directory, 'spawn-child.cjs');
+    const marker = path.join(fixture.directory, 'marker.txt');
+    await writeFile(script, [
+      "const { spawn } = require('node:child_process');",
+      "const { appendFileSync } = require('node:fs');",
+      "const child = spawn(process.execPath, ['-e', \"setInterval(() => require('node:fs').appendFileSync(process.argv[1], 'x'), 25)\", process.argv[2]], { stdio: 'ignore' });",
+      'setInterval(() => {}, 1000);',
+    ].join('\n'), 'utf8');
+    const check: ResolvedAcceptanceCheck = { id: 'test.timeout', command: process.execPath, args: [script, marker], cwd: fixture.directory, timeoutMs: 1_000, tool: 'npm' };
+    const result = await runAcceptanceCheck(check, 'test.profile');
+    assert.equal(result.status, 'timed_out', result.stderr);
+    assert.equal(result.timedOut, true);
+    assert.equal(result.termination, 'taskkill_succeeded');
+    const firstSize = (await stat(marker)).size;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    assert.equal((await stat(marker)).size, firstSize);
   });
 });
 

@@ -13,6 +13,8 @@ export const runAcceptanceCheck: CommandRunner = async (check, profileId) => new
   let stdoutTruncated = false;
   let stderrTruncated = false;
   let timedOut = false;
+  let awaitingTermination = false;
+  let termination: 'not_requested' | 'taskkill_succeeded' | 'taskkill_failed' = 'not_requested';
   let spawnError: string | undefined;
   let settled = false;
   const append = (current: string, chunk: Buffer, stream: 'stdout' | 'stderr'): string => {
@@ -35,13 +37,23 @@ export const runAcceptanceCheck: CommandRunner = async (check, profileId) => new
     resolve({ profileId, checkId: check.id, command: check.command, args: [...check.args], cwd: check.cwd, timeoutMs: check.timeoutMs,
       startedAt: startedAt.toISOString(), finishedAt: finishedAt.toISOString(), durationMs: finishedAt.getTime() - startedAt.getTime(),
       exitCode, signal: null, timedOut, status: timedOut ? 'timed_out' : spawnError ? 'spawn_error' : exitCode === 0 ? 'passed' : 'failed',
-      stdout, stderr: spawnError ? append(stderr, Buffer.from(spawnError), 'stderr') : stderr, stdoutTruncated, stderrTruncated, error: spawnError });
+      stdout, stderr: spawnError ? append(stderr, Buffer.from(spawnError), 'stderr') : stderr, stdoutTruncated, stderrTruncated, termination, error: spawnError });
   };
   child.stdout.on('data', (chunk: Buffer) => { stdout = append(stdout, chunk, 'stdout'); });
   child.stderr.on('data', (chunk: Buffer) => { stderr = append(stderr, chunk, 'stderr'); });
-  child.once('error', (error) => { spawnError = error.message; finish(null); });
-  child.once('close', (code) => finish(code));
-  const timeout = setTimeout(() => { timedOut = true; terminateProcessTree(child.pid); child.kill(); }, check.timeoutMs);
+  child.once('error', (error) => { spawnError = error.message; if (!awaitingTermination) finish(null); });
+  child.once('close', (code) => { if (!awaitingTermination) finish(code); });
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    if (process.platform !== 'win32') { child.kill(); finish(null); return; }
+    awaitingTermination = true;
+    void terminateProcessTree(child.pid).then((result) => {
+      termination = result;
+      awaitingTermination = false;
+      if (result === 'taskkill_failed') child.kill();
+      finish(null);
+    });
+  }, check.timeoutMs);
 });
 
 function formatTrustedWindowsCommand(command: string, args: readonly string[]): string {
@@ -49,12 +61,15 @@ function formatTrustedWindowsCommand(command: string, args: readonly string[]): 
 }
 
 function quoteWindowsArgument(value: string): string {
-  if (/^[a-zA-Z0-9._:/=-]+$/.test(value)) return value;
+  if (/^[a-zA-Z0-9._:\\/:/=-]+$/.test(value)) return value;
   return `"${value.replace(/([\\"])/g, '\\$1')}"`;
 }
 
-function terminateProcessTree(pid: number | undefined): void {
-  if (process.platform !== 'win32' || !pid) return;
-  const killer = spawn('taskkill.exe', ['/pid', String(pid), '/T', '/F'], { shell: false, windowsHide: true, stdio: 'ignore' });
-  killer.once('error', () => undefined);
+function terminateProcessTree(pid: number | undefined): Promise<'not_requested' | 'taskkill_succeeded' | 'taskkill_failed'> {
+  if (process.platform !== 'win32' || !pid) return Promise.resolve('not_requested');
+  return new Promise((resolve) => {
+    const killer = spawn('taskkill.exe', ['/pid', String(pid), '/T', '/F'], { shell: false, windowsHide: true, stdio: 'ignore' });
+    killer.once('error', () => resolve('taskkill_failed'));
+    killer.once('close', (code) => resolve(code === 0 ? 'taskkill_succeeded' : 'taskkill_failed'));
+  });
 }
