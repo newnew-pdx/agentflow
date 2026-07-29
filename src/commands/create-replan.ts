@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { generateReplanRequest } from '../fix/replan-request.js';
 import { readReviewResult } from '../review/review-store.js';
-import { assertInitialized, getStepDirectory, readStepState, writeStepState, writeText } from '../workflow/step-store.js';
+import { assertInitialized, getStepDirectory, readStepState, writeText } from '../workflow/step-store.js';
+import { transitionStep } from '../workflow/step-transition.js';
 
 export async function createReplanCommand(stepId: string): Promise<void> {
   if (!(await assertInitialized())) {
@@ -35,13 +36,8 @@ export async function createReplanCommand(stepId: string): Promise<void> {
   const requestPath = path.join(getStepDirectory(stepId), 'replan-request.md');
 
   await writeText(requestPath, generateReplanRequest(review));
-  await writeStepState(stepId, {
-    ...state,
-    status: 'REPLAN_DRAFT',
-    replanRequestedAt: now,
-    replanSourceRunId: sourceRunId,
-    updatedAt: now,
-  });
+  const transitioned = await transitionStep({ stepId, runId: sourceRunId, expectedStatus: state.status, event: 'replan_requested', patch: { replanRequestedAt: now, replanSourceRunId: sourceRunId } });
+  if (!transitioned.ok) { console.error(`${transitioned.code}: ${transitioned.message}`); process.exitCode = 1; return; }
 
   console.log(`Replan request created for ${stepId}.`);
   console.log(`Source Run: ${sourceRunId}`);

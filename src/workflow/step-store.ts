@@ -1,4 +1,4 @@
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createDirectory, pathExists } from '../utils/fs.js';
 import { getAgentDirectory } from '../utils/path.js';
@@ -79,7 +79,11 @@ export async function readStepState(stepId: string): Promise<StepState | undefin
 }
 
 export async function writeStepState(stepId: string, state: StepState): Promise<void> {
-  await writeJson(path.join(getStepDirectory(stepId), 'state.json'), state);
+  const targetPath = path.join(getStepDirectory(stepId), 'state.json');
+  await createDirectory(path.dirname(targetPath));
+  const temporaryPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(temporaryPath, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
+  await rename(temporaryPath, targetPath);
 }
 
 export async function listStepRecords(): Promise<StepRecord[]> {

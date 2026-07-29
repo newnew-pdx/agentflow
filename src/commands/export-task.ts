@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { pathExists } from '../utils/fs.js';
-import { getTaskPacketPath, readStepState, writeStepState } from '../workflow/step-store.js';
+import { getTaskPacketPath, readStepState } from '../workflow/step-store.js';
+import { transitionStep } from '../workflow/step-transition.js';
 
 export async function exportTaskCommand(stepId: string): Promise<void> {
   const state = await readStepState(stepId);
@@ -17,18 +18,12 @@ export async function exportTaskCommand(stepId: string): Promise<void> {
     return;
   }
 
-  if (state.status !== 'APPROVED' && state.status !== 'FIX_APPROVED') {
-    console.warn(`Warning: Step ${stepId} is ${state.status}, not APPROVED/FIX_APPROVED. Export continues.`);
-  }
-
-  const now = new Date().toISOString();
-  const nextStatus = state.status === 'FIX_APPROVED' ? 'FIX_EXPORTED' : 'EXPORTED';
-  await writeStepState(stepId, {
-    ...state,
-    status: nextStatus,
-    exportedAt: now,
-    updatedAt: now,
+  const transitioned = await transitionStep({
+    stepId, runId: state.currentRunId, expectedStatus: state.status,
+    event: state.status === 'FIX_APPROVED' ? 'fix_exported' : 'exported',
+    patch: { exportedAt: new Date().toISOString() },
   });
+  if (!transitioned.ok) { console.error(`${transitioned.code}: ${transitioned.message}`); process.exitCode = 1; return; }
 
   console.log('Task exported:');
   console.log(path.relative(process.cwd(), taskPath));

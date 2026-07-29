@@ -10,9 +10,9 @@ import {
   listRunIds,
   readStepState,
   writeJson,
-  writeStepState,
   writeText,
 } from '../workflow/step-store.js';
+import { transitionStep } from '../workflow/step-transition.js';
 
 export async function createFixCommand(stepId: string): Promise<void> {
   if (!(await assertInitialized())) {
@@ -62,16 +62,10 @@ export async function createFixCommand(stepId: string): Promise<void> {
 
   await writeJson(taskPath, task);
   await writeText(summaryPath, generateFixSummary(review, newRunId));
-  await writeStepState(stepId, {
-    ...state,
-    status: 'FIX_DRAFT',
-    currentRunId: newRunId,
-    previousRunId: sourceRunId,
-    fixCreatedAt: now,
-    fixSourceRunId: sourceRunId,
-    fixFindingsCount: review.findings.length,
-    updatedAt: now,
-  });
+  const transitioned = await transitionStep({ stepId, runId: sourceRunId, nextRunId: newRunId, expectedStatus: state.status, event: 'fix_created', patch: {
+    previousRunId: sourceRunId, fixCreatedAt: now, fixSourceRunId: sourceRunId, fixFindingsCount: review.findings.length,
+  } });
+  if (!transitioned.ok) { console.error(`${transitioned.code}: ${transitioned.message}`); process.exitCode = 1; return; }
 
   console.log(`Fix task created for ${stepId}.`);
   console.log(`Source Run: ${sourceRunId}`);

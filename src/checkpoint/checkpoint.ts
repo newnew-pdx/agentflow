@@ -5,9 +5,9 @@ import {
   getRunDirectory,
   getStepDirectory,
   readStepState,
-  writeStepState,
   writeText,
 } from '../workflow/step-store.js';
+import { transitionStep } from '../workflow/step-transition.js';
 import type { GitEvidence } from '../git/git-evidence.js';
 import type { ReviewResult } from '../protocols/review-result.js';
 import type { TaskPacket } from '../protocols/task-packet.js';
@@ -60,11 +60,9 @@ export async function createCheckpoint(stepId: string, cwd: string = process.cwd
   );
   await writeText(commitMessagePath, `${commitMessage}\n`);
 
-  await writeStepState(stepId, {
-    ...state,
-    status: decision.status === 'ready' ? 'CHECKPOINT_READY' : decision.status === 'blocked' ? 'CHECKPOINT_BLOCKED' : state.status,
-    updatedAt: checkedAt,
-    checkpoint: {
+  if (decision.status !== 'warning') {
+    const transitioned = await transitionStep({ stepId, runId, expectedStatus: state.status,
+      event: decision.status === 'ready' ? 'checkpoint_ready' : 'checkpoint_blocked', patch: { checkpoint: {
       status: decision.status,
       checkedAt,
       runId,
@@ -72,8 +70,9 @@ export async function createCheckpoint(stepId: string, cwd: string = process.cwd
       commitMessagePath: toRelativePath(commitMessagePath, cwd),
       blockingReasons: decision.blockingReasons,
       warnings: decision.warnings,
-    },
-  });
+    } } });
+    if (!transitioned.ok) throw new Error(`${transitioned.code}: ${transitioned.message}`);
+  }
 
   return {
     stepId,

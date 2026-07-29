@@ -1,9 +1,10 @@
 import { generateReviewSummary } from '../review/review-summary.js';
-import { createStepReviewSummary, mapReviewVerdictToStepStatus } from '../review/review-state.js';
+import { createStepReviewSummary } from '../review/review-state.js';
 import { runExists, writeReviewResult, writeReviewSummary } from '../review/review-store.js';
 import type { ExecutionResult } from '../protocols/execution-result.js';
 import type { ReviewResult } from '../protocols/review-result.js';
-import { getExecutionResultPath, readStepState, writeJson, writeStepState } from '../workflow/step-store.js';
+import { getExecutionResultPath, readStepState, writeJson } from '../workflow/step-store.js';
+import { transitionStep } from '../workflow/step-transition.js';
 
 export type ImportSuccess = {
   ok: true;
@@ -29,17 +30,14 @@ export async function importExecutionResultData(executionResult: ExecutionResult
   await writeJson(targetPath, executionResult);
 
   const now = new Date().toISOString();
-  await writeStepState(executionResult.stepId, {
-    ...state,
-    status: executionResult.status === 'completed' ? 'RESULT_IMPORTED' : 'BLOCKED',
-    importedAt: now,
-    updatedAt: now,
-    executionResult: {
+  const transitioned = await transitionStep({ stepId: executionResult.stepId, runId: executionResult.runId,
+    expectedStatus: state.status, event: executionResult.status === 'completed' ? 'execution_imported' : 'execution_failed', patch: {
+      importedAt: now, executionResult: {
       status: executionResult.status,
       suggestedNextAction: executionResult.suggestedNextAction,
       filesChangedCount: executionResult.filesChanged.length,
-    },
-  });
+    } } });
+  if (!transitioned.ok) return { ok: false, message: `${transitioned.code}: ${transitioned.message}` };
 
   return {
     ok: true,
@@ -65,12 +63,10 @@ export async function importReviewResultData(review: ReviewResult): Promise<Impo
   const summaryPath = await writeReviewSummary(review, generateReviewSummary(review));
   const now = new Date().toISOString();
 
-  await writeStepState(review.stepId, {
-    ...state,
-    status: mapReviewVerdictToStepStatus(review.verdict),
-    updatedAt: now,
-    review: createStepReviewSummary(review, now),
-  });
+  const eventByVerdict = { approved: 'review_approved', changes_required: 'review_changes_required', replan_required: 'review_replan_required', rejected: 'review_rejected' } as const;
+  const transitioned = await transitionStep({ stepId: review.stepId, runId: review.runId, expectedStatus: state.status,
+    event: eventByVerdict[review.verdict], patch: { review: createStepReviewSummary(review, now) } });
+  if (!transitioned.ok) return { ok: false, message: `${transitioned.code}: ${transitioned.message}` };
 
   return {
     ok: true,

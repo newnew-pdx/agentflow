@@ -1,7 +1,8 @@
 import { readFile, stat } from 'node:fs/promises';
 import { taskPacketSchema, type TaskPacket } from '../protocols/task-packet.js';
 import { resolveAcceptanceProfile } from '../acceptance/acceptance-policy.js';
-import { getRunDirectory, getTaskPacketPath, readStepState, writeJson, writeStepState } from '../workflow/step-store.js';
+import { getRunDirectory, getTaskPacketPath, readStepState, writeJson } from '../workflow/step-store.js';
+import { transitionStep } from '../workflow/step-transition.js';
 import { runAcceptanceCheck, type CommandRunner } from './command-runner.js';
 import type { VerificationResult } from './verification-result.js';
 
@@ -46,6 +47,9 @@ async function readTaskPacket(taskPath: string): Promise<TaskPacket> {
 async function writeVerification(stepId: string, runId: string, result: VerificationResult, state: NonNullable<Awaited<ReturnType<typeof readStepState>>>, stateStatus: 'VERIFIED' | 'BLOCKED'): Promise<void> {
   const now = new Date().toISOString();
   await writeJson(getTestsPath(stepId, runId), result);
-  await writeStepState(stepId, { ...state, status: stateStatus, updatedAt: now, verification: { status: result.status, verifiedAt: now, commands: result.summary.total, passed: result.summary.passed, failed: result.summary.failed } });
+  const transitioned = await transitionStep({ stepId, runId, expectedStatus: state.status,
+    event: stateStatus === 'VERIFIED' ? 'verification_passed' : 'verification_failed',
+    patch: { verification: { status: result.status, verifiedAt: now, commands: result.summary.total, passed: result.summary.passed, failed: result.summary.failed } } });
+  if (!transitioned.ok) throw new Error(`${transitioned.code}: ${transitioned.message}`);
 }
 export function getTestsPath(stepId: string, runId: string): string { return `${getRunDirectory(stepId, runId)}/tests.json`; }
