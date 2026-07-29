@@ -62,7 +62,7 @@ export async function createFixCommand(stepId: string): Promise<void> {
 
   await writeJson(taskPath, task);
   await writeText(summaryPath, generateFixSummary(review, newRunId));
-  const transitioned = await transitionStep({ stepId, runId: sourceRunId, nextRunId: newRunId, expectedStatus: state.status, event: 'fix_created', patch: {
+  const transitioned = await transitionStep({ stepId, runId: sourceRunId, nextRunId: newRunId, expectedStatus: state.status, expectedRevision: state.revision ?? 0, event: 'fix_created', patch: {
     previousRunId: sourceRunId, fixCreatedAt: now, fixSourceRunId: sourceRunId, fixFindingsCount: review.findings.length,
   } });
   if (!transitioned.ok) { console.error(`${transitioned.code}: ${transitioned.message}`); process.exitCode = 1; return; }

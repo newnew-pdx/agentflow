@@ -10,7 +10,7 @@ export async function approveCommand(stepId: string): Promise<void> {
   }
 
   const transitioned = await transitionStep({
-    stepId, runId: state.currentRunId, expectedStatus: state.status,
+    stepId, runId: state.currentRunId, expectedStatus: state.status, expectedRevision: state.revision ?? 0,
     event: state.status === 'FIX_DRAFT' ? 'fix_approved' : 'approved',
     patch: { approvedAt: new Date().toISOString() },
   });

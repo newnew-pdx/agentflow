@@ -36,7 +36,7 @@ export async function createReplanCommand(stepId: string): Promise<void> {
   const requestPath = path.join(getStepDirectory(stepId), 'replan-request.md');
 
   await writeText(requestPath, generateReplanRequest(review));
-  const transitioned = await transitionStep({ stepId, runId: sourceRunId, expectedStatus: state.status, event: 'replan_requested', patch: { replanRequestedAt: now, replanSourceRunId: sourceRunId } });
+  const transitioned = await transitionStep({ stepId, runId: sourceRunId, expectedStatus: state.status, expectedRevision: state.revision ?? 0, event: 'replan_requested', patch: { replanRequestedAt: now, replanSourceRunId: sourceRunId } });
   if (!transitioned.ok) { console.error(`${transitioned.code}: ${transitioned.message}`); process.exitCode = 1; return; }
 
   console.log(`Replan request created for ${stepId}.`);

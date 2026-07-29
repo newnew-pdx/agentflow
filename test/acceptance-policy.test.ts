@@ -118,7 +118,7 @@ async function withVerificationFixture(packet: object, callback: (root: string, 
   await withTemporaryDirectory(async (fixture) => {
     const run = path.join(fixture.directory, '.agent/steps/S001/runs/R001');
     await mkdir(run, { recursive: true });
-    await writeFile(path.join(fixture.directory, '.agent/steps/S001/state.json'), JSON.stringify({ stepId: 'S001', status: 'APPROVED', goal: 'test', currentRunId: 'R001', createdAt: basePacket.createdAt, updatedAt: basePacket.createdAt }), 'utf8');
+    await writeFile(path.join(fixture.directory, '.agent/steps/S001/state.json'), JSON.stringify({ stepId: 'S001', status: 'RESULT_IMPORTED', goal: 'test', currentRunId: 'R001', createdAt: basePacket.createdAt, updatedAt: basePacket.createdAt }), 'utf8');
     await writeFile(path.join(run, 'task.json'), JSON.stringify(packet), 'utf8');
     const originalCwd = process.cwd();
     process.chdir(fixture.directory);

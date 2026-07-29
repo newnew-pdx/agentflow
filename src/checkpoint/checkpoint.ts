@@ -61,7 +61,7 @@ export async function createCheckpoint(stepId: string, cwd: string = process.cwd
   await writeText(commitMessagePath, `${commitMessage}\n`);
 
   if (decision.status !== 'warning') {
-    const transitioned = await transitionStep({ stepId, runId, expectedStatus: state.status,
+    const transitioned = await transitionStep({ stepId, runId, expectedStatus: state.status, expectedRevision: state.revision ?? 0,
       event: decision.status === 'ready' ? 'checkpoint_ready' : 'checkpoint_blocked', patch: { checkpoint: {
       status: decision.status,
       checkedAt,

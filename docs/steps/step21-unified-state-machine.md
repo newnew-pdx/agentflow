@@ -5,9 +5,9 @@ artifact directories; `StepState.currentRunId` identifies the only run permitted
 to advance a step. There is no independent `RunStatus` in the existing model.
 
 `transitionStep()` reloads state, checks that the requested run is current and
-exists, checks the expected status and a local transition table, then atomically
-replaces `state.json`. Unknown, terminal, BLOCKED, stale, and unlisted edges are
-rejected. Same-status transitions are not defined.
+exists, checks the expected status/revision and a local transition table, then
+atomically replaces `state.json`. Unknown, terminal, BLOCKED, stale, and
+unlisted edges are rejected. Same-status transitions are not defined.
 
 | Event | From | To |
 | --- | --- | --- |
@@ -30,9 +30,20 @@ rejected. Same-status transitions are not defined.
 `COMPLETED`, `BLOCKED`, and unlisted states have no outgoing ordinary edges.
 The error codes are `step_not_found`, `current_run_not_found`, `run_not_found`,
 `stale_run_rejected`, `state_unknown`, `state_conflict`,
-`transition_not_allowed`, and `state_write_failed`.
+`transition_not_allowed`, `state_write_failed`, and `transition_audit_failed`.
 
 The approval, export, execution-result import, verification, review import, and
-checkpoint paths now use the shared transition service. State files are written
-through a temporary file followed by rename. This is not event sourcing and does
-not migrate or repair historical runs.
+checkpoint paths use the shared transition service. `executorRun` and `gitCheck`
+are the only metadata fields writable through `updateCurrentRunMetadata()`;
+that API reloads state, requires the caller's revision and current run, and
+rejects patches containing protected identifiers, status, revision, or audit
+fields. This prevents a stale executor/git snapshot from replacing a newer state.
+
+The bounded `transitionAudit` array (50 records) lives in `state.json`, so each
+transition's state and audit are persisted by the same temporary-file/rename
+replacement. It records step/run, event, from/to status, outcome, reason code,
+and timestamp. It is diagnostic only: AgentFlow neither replays audit records
+nor reconstructs state from them. If the combined write fails the transition is
+reported as failed. This is an atomic single-file boundary, not a multi-file or
+database transaction; run artifacts written before a transition remain subject
+to normal filesystem failure semantics.

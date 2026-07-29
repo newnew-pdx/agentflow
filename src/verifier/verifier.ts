@@ -47,7 +47,7 @@ async function readTaskPacket(taskPath: string): Promise<TaskPacket> {
 async function writeVerification(stepId: string, runId: string, result: VerificationResult, state: NonNullable<Awaited<ReturnType<typeof readStepState>>>, stateStatus: 'VERIFIED' | 'BLOCKED'): Promise<void> {
   const now = new Date().toISOString();
   await writeJson(getTestsPath(stepId, runId), result);
-  const transitioned = await transitionStep({ stepId, runId, expectedStatus: state.status,
+  const transitioned = await transitionStep({ stepId, runId, expectedStatus: state.status, expectedRevision: state.revision ?? 0,
     event: stateStatus === 'VERIFIED' ? 'verification_passed' : 'verification_failed',
     patch: { verification: { status: result.status, verifiedAt: now, commands: result.summary.total, passed: result.summary.passed, failed: result.summary.failed } } });
   if (!transitioned.ok) throw new Error(`${transitioned.code}: ${transitioned.message}`);

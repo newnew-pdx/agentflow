@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { getRunDirectory, readStepState, writeJson, writeStepState, writeText } from '../workflow/step-store.js';
+import { getRunDirectory, readStepState, writeJson, writeText } from '../workflow/step-store.js';
+import { updateCurrentRunMetadata } from '../workflow/step-transition.js';
 import type { GitEvidence } from './git-evidence.js';
 
 export async function collectGitEvidence(stepId: string, cwd: string = process.cwd()): Promise<GitEvidence | undefined> {
@@ -117,17 +118,14 @@ async function persistGitEvidence(
 ): Promise<void> {
   const now = new Date().toISOString();
   await writeJson(path.join(getRunDirectory(stepId, runId), 'git.json'), evidence);
-  await writeStepState(stepId, {
-    ...state,
-    updatedAt: now,
-    gitCheck: {
+  const updated = await updateCurrentRunMetadata({ stepId, runId, expectedRevision: state.revision ?? 0, patch: { gitCheck: {
       checkedAt: now,
       branch: evidence.branch,
       changedFilesCount: evidence.changedFiles.length,
       hasUncommittedChanges: evidence.hasUncommittedChanges,
       sensitiveWarnings: evidence.safety.warnings,
-    },
-  });
+    } } });
+  if (!updated.ok) throw new Error(`${updated.code}: ${updated.message}`);
 }
 
 async function runGitText(args: string[], cwd: string): Promise<string> {

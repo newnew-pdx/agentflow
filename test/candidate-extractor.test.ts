@@ -94,6 +94,10 @@ test('CLI imports only the selected candidate and writes nothing when extraction
     assert.equal(init.exitCode, 0, init.stderr);
     const plan = await runCli({ args: ['plan', 'candidate extractor test'], cwd: fixture.directory, env: fixture.environment });
     assert.equal(plan.exitCode, 0, plan.stderr);
+    const approved = await runCli({ args: ['approve', 'S001'], cwd: fixture.directory, env: fixture.environment });
+    assert.equal(approved.exitCode, 0, approved.stderr);
+    const exported = await runCli({ args: ['export-task', 'S001'], cwd: fixture.directory, env: fixture.environment });
+    assert.equal(exported.exitCode, 0, exported.stderr);
     const valid = await writeCandidate(fixture.directory, 'valid.json', result());
     const imported = await runCli({ args: ['import-candidate', 'S001', valid], cwd: fixture.directory, env: fixture.environment });
     assert.equal(imported.exitCode, 0, imported.stderr);

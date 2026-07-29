@@ -1,6 +1,7 @@
 import path from 'node:path';
-import { writeJson, writeStepState, writeText } from '../workflow/step-store.js';
+import { writeJson, writeText } from '../workflow/step-store.js';
 import type { StepState } from '../workflow/step-state.js';
+import { updateCurrentRunMetadata } from '../workflow/step-transition.js';
 import type { ExecutorInput, ExecutorRunResult } from './executor.js';
 
 export type ExecutorRunRecord = {
@@ -73,10 +74,11 @@ export async function writeExecutorRunRecord(input: ExecutorInput, result: Execu
 }
 
 export async function updateStateWithExecutorRun(state: StepState, record: ExecutorRunRecord): Promise<StepState> {
-  const nextState: StepState = {
-    ...state,
-    updatedAt: record.finishedAt,
-    executorRun: {
+  const updated = await updateCurrentRunMetadata({
+    stepId: state.stepId,
+    runId: record.runId,
+    expectedRevision: state.revision ?? 0,
+    patch: { executorRun: {
       executor: record.executor,
       status: record.status,
       runAt: record.finishedAt,
@@ -84,11 +86,10 @@ export async function updateStateWithExecutorRun(state: StepState, record: Execu
       exitCode: record.exitCode,
       timedOut: record.timedOut,
       warnings: record.warnings,
-    },
-  };
-
-  await writeStepState(state.stepId, nextState);
-  return nextState;
+    } },
+  });
+  if (!updated.ok) throw new Error(`${updated.code}: ${updated.message}`);
+  return updated.state;
 }
 
 export function createTimedResult(input: {

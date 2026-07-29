@@ -31,7 +31,7 @@ export async function importExecutionResultData(executionResult: ExecutionResult
 
   const now = new Date().toISOString();
   const transitioned = await transitionStep({ stepId: executionResult.stepId, runId: executionResult.runId,
-    expectedStatus: state.status, event: executionResult.status === 'completed' ? 'execution_imported' : 'execution_failed', patch: {
+    expectedStatus: state.status, expectedRevision: state.revision ?? 0, event: executionResult.status === 'completed' ? 'execution_imported' : 'execution_failed', patch: {
       importedAt: now, executionResult: {
       status: executionResult.status,
       suggestedNextAction: executionResult.suggestedNextAction,
@@ -64,7 +64,7 @@ export async function importReviewResultData(review: ReviewResult): Promise<Impo
   const now = new Date().toISOString();
 
   const eventByVerdict = { approved: 'review_approved', changes_required: 'review_changes_required', replan_required: 'review_replan_required', rejected: 'review_rejected' } as const;
-  const transitioned = await transitionStep({ stepId: review.stepId, runId: review.runId, expectedStatus: state.status,
+  const transitioned = await transitionStep({ stepId: review.stepId, runId: review.runId, expectedStatus: state.status, expectedRevision: state.revision ?? 0,
     event: eventByVerdict[review.verdict], patch: { review: createStepReviewSummary(review, now) } });
   if (!transitioned.ok) return { ok: false, message: `${transitioned.code}: ${transitioned.message}` };
 

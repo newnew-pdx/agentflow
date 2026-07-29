@@ -55,6 +55,17 @@ export type StepExecutorRunSummary = {
   warnings: string[];
 };
 
+export type StepTransitionAudit = {
+  stepId: string;
+  runId: string;
+  event: string;
+  fromStepStatus?: StepStatus;
+  toStepStatus?: StepStatus;
+  result: 'applied' | 'rejected' | 'no_op';
+  reasonCode?: string;
+  occurredAt: string;
+};
+
 export type StepState = {
   stepId: string;
   status: StepStatus;
@@ -62,6 +73,8 @@ export type StepState = {
   currentRunId: string;
   createdAt: string;
   updatedAt: string;
+  revision?: number;
+  transitionAudit?: StepTransitionAudit[];
   approvedAt?: string;
   exportedAt?: string;
   importedAt?: string;
