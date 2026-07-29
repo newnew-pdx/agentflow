@@ -1,5 +1,9 @@
 # AgentFlow
 
+## Step19 Update: Candidate Import
+
+The current executable form is `npm run dev -- import-candidate <stepId> <candidate.json>`. It accepts explicit JSON candidate files only and validates the Step's current Run before import. Older Step12 text below is historical context; see [Step19](docs/steps/step19-candidate-extractor.md) for the current behavior.
+
 ## Step15-A Update: Codex Sandbox Override
 
 `run-executor` now supports an explicit Codex-only sandbox override:
@@ -58,8 +62,8 @@ Executor 只负责执行和记录，不直接把 Step 推进到 completed。后�
 当前版本新增 `import-candidate <file>` 和 `next-action <stepId>`，用于降低真实手动链路的复制与判断成本。
 
 ```bash
-npm run dev -- import-candidate examples/execution-result.candidate.md
-npm run dev -- import-candidate examples/review-result.candidate.md
+npm run dev -- import-candidate S001 examples/execution-result.example.json
+npm run dev -- import-candidate S001 examples/review-result.example.json
 npm run dev -- next-action S001
 ```
 

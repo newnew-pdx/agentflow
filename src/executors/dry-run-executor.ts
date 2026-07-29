@@ -34,7 +34,7 @@ This file is generated to verify executor gateway plumbing.
 Run:
 
 \`\`\`bash
-npm run dev -- import-candidate ${toRelativePath(input.rawOutputPath)}
+npm run dev -- import-candidate ${input.stepId} <candidate.json>
 \`\`\`
 `,
     );

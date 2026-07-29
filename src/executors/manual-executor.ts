@@ -27,8 +27,8 @@ ${toRelativePath(input.executionRequestPath)}
 \`\`\`text
 Copy execution-request.md to your executor.
 After execution, save the output as executor-output.md or execution-result.candidate.md.
-Then run:
-npm run dev -- import-candidate <file>
+Then save the JSON candidate and run:
+npm run dev -- import-candidate ${input.stepId} <candidate.json>
 \`\`\`
 
 ## Execution Request

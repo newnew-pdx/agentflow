@@ -180,7 +180,7 @@ npm run dev -- run-executor S001 --executor manual
 然后把生成的执行提示词复制给你实际使用的执行器，拿到结果后再运行：
 
 ```bash
-npm run dev -- import-candidate <executor-output.md>
+npm run dev -- import-candidate S001 <candidate.json>
 ```
 
 ## 验收命令

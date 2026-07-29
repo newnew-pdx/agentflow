@@ -10,7 +10,7 @@ Step12 解决真实手动链路里的两个摩擦点：
 本步骤新增：
 
 ```bash
-npm run dev -- import-candidate <file>
+npm run dev -- import-candidate <stepId> <file...>
 npm run dev -- next-action S001
 ```
 
@@ -36,7 +36,7 @@ TaskPacket candidate 当前只提示使用 `import-web-plan`，不直接写入�
 ## ExecutionResult Candidate 导入
 
 ```bash
-npm run dev -- import-candidate examples/execution-result.candidate.md
+npm run dev -- import-candidate S001 examples/execution-result.example.json
 ```
 
 命令会提取 JSON，使用 ExecutionResult schema 校验，通过后写入：
@@ -55,7 +55,7 @@ npm run dev -- git-check S001
 ## ReviewResult Candidate 导入
 
 ```bash
-npm run dev -- import-candidate examples/review-result.candidate.md
+npm run dev -- import-candidate S001 examples/review-result.example.json
 ```
 
 命令会提取 JSON，使用 ReviewResult schema 校验，通过后写入：
@@ -96,10 +96,10 @@ npm run dev -- create-fix S001
 ```bash
 npm run build
 npm run dev -- --help
-npm run dev -- import-candidate examples/execution-result.candidate.md
-npm run dev -- import-candidate examples/review-result.candidate.md
+npm run dev -- import-candidate S001 examples/execution-result.example.json
+npm run dev -- import-candidate S001 examples/review-result.example.json
 npm run dev -- next-action S001
-npm run dev -- import-candidate examples/invalid-candidate.md
+npm run dev -- import-candidate S001 examples/broken-json.example.json
 ```
 
 完整回归链路仍使用项目 README 中的 Step12 验收命令。

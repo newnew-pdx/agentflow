@@ -16,9 +16,11 @@ export type ValidationResult<T> =
 export function detectCandidateType(value: unknown): CandidateType {
   if (!isRecord(value)) return 'unknown';
 
-  if ('status' in value && 'filesChanged' in value) return 'ExecutionResult';
-  if ('verdict' in value && 'findings' in value) return 'ReviewResult';
-  if ('goal' in value && 'scope' in value) return 'TaskPacket';
+  // Family detection intentionally precedes schema validation so malformed
+  // candidates report a schema error rather than an unknown protocol.
+  if ('status' in value || 'filesChanged' in value) return 'ExecutionResult';
+  if ('verdict' in value || 'findings' in value) return 'ReviewResult';
+  if ('goal' in value || 'scope' in value) return 'TaskPacket';
 
   if (executionResultSchema.safeParse(value).success) return 'ExecutionResult';
   if (reviewResultSchema.safeParse(value).success) return 'ReviewResult';

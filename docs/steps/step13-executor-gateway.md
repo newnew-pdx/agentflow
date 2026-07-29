@@ -47,7 +47,7 @@ Executor Gateway 不是最终裁判。它只负责执行或生成执行说明，
 `manual` 不调用 Codex。它会读取 `execution-request.md`，把提示词路径和人工执行说明写入 `executor-output.md`。用户可以把 `execution-request.md` 复制给 Cursor / Codex / Claude Code，执行完成后把结果保存为 `executor-output.md` 或 `execution-result.candidate.md`，再运行：
 
 ```bash
-npm run dev -- import-candidate <file>
+npm run dev -- import-candidate <stepId> <candidate.json>
 ```
 
 ManualExecutor 的价值是统一 Executor Gateway 的记录格式。
@@ -81,7 +81,7 @@ executors:
 Executor 只能证明“某个执行器运行过并产生了输出”，不能证明输出满足 TaskPacket、测试通过、Git diff 合理、审查通过或可以提交。因此即使 executor 状态是 `completed`，后续仍需要：
 
 ```bash
-npm run dev -- import-candidate .agent/steps/S001/runs/R001/executor-output.md
+npm run dev -- import-candidate S001 <candidate.json>
 npm run dev -- verify S001
 npm run dev -- git-check S001
 npm run dev -- make-review-prompt S001
@@ -110,7 +110,7 @@ npm run dev -- checkpoint S001
 `executor-output.md` 保存 raw output 或 manual/dry-run 说明。它可以作为 `import-candidate` 的输入：
 
 ```bash
-npm run dev -- import-candidate .agent/steps/S001/runs/R001/executor-output.md
+npm run dev -- import-candidate S001 <candidate.json>
 ```
 
 如果执行器失败，该文件也是人工排查失败原因的入口。

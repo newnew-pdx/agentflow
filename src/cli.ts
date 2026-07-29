@@ -108,8 +108,9 @@ export function createCli(): Command {
 
   program
     .command('import-candidate')
-    .description('Import an AgentFlow protocol candidate from raw AI output')
-    .argument('<file>', 'Candidate markdown or JSON file')
+    .description('Import one unambiguous JSON candidate for the current Step run')
+    .argument('<stepId>', 'target Step ID, for example S001')
+    .argument('<files...>', 'candidate JSON files')
     .action(importCandidateCommand);
 
   program

@@ -126,7 +126,7 @@ export async function runExecutorCommand(stepId: string, options: RunExecutorOpt
     console.log(`1. Inspect ${toRelativePath(input.rawOutputPath)}.`);
     console.log(`2. Fix executor configuration or run manually.`);
   } else {
-    console.log(`1. npm run dev -- import-candidate ${toRelativePath(input.rawOutputPath)}`);
+    console.log(`1. npm run dev -- import-candidate ${stepId} <candidate.json>`);
     console.log(`2. npm run dev -- verify ${stepId}`);
     console.log(`3. npm run dev -- git-check ${stepId}`);
   }

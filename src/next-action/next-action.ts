@@ -106,7 +106,7 @@ export async function getNextAction(stepId: string): Promise<NextActionRecommend
       if (executorRun?.executor === 'codex' && executorRun.status === 'completed') {
         return recommend(
           state,
-          [`npm run dev -- import-candidate ${toRelativePath(executorOutputPath)}`],
+          [`npm run dev -- import-candidate ${stepId} <candidate.json>`],
           ['Codex executor 已完成，但 AgentFlow 不会自动信任输出或导入结果。请只在 executor-output.md 包含有效 ExecutionResult JSON 时导入。'],
           [`执行器输出：${toRelativePath(executorOutputPath)}`],
         );
@@ -114,7 +114,7 @@ export async function getNextAction(stepId: string): Promise<NextActionRecommend
 
       return recommend(
         state,
-        [`npm run dev -- import-candidate ${toRelativePath(executorOutputPath)}`],
+        [`npm run dev -- import-candidate ${stepId} <candidate.json>`],
         ['executor-run.json 已存在，但 execution-result.json 尚未导入。请先导入 executor-output.md 中的候选结果。'],
         [`执行器输出：${toRelativePath(executorOutputPath)}`],
       );
@@ -160,7 +160,7 @@ export async function getNextAction(stepId: string): Promise<NextActionRecommend
   if (webReviewPromptExists && !reviewExists) {
     return recommend(
       state,
-      [`npm run dev -- import-candidate <web-review-output.md>`],
+      [`npm run dev -- import-candidate ${stepId} <candidate.json>`],
       ['web-review-request.md 已生成，请把它交给网页 AI / AgentChat skill 审查，然后导入审查候选输出。'],
       [`审查提示词：${toRelativePath(artifact('web-review-request.md'))}`],
     );
