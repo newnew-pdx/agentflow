@@ -11,6 +11,9 @@ export type ExecutorInput = {
   rawOutputPath: string;
   candidateOutputPath?: string;
   timeoutMs: number;
+  taskPacketHash: string;
+  hashAlgorithm: 'sha256';
+  canonicalizationVersion: 1;
   confirmed?: boolean;
   sandboxOverride?: CodexSandboxMode;
 };

@@ -55,6 +55,9 @@ export type StepExecutorRunSummary = {
   warnings: string[];
 };
 
+export type TaskApprovalBinding = { version: 1; stepId: string; runId: string; taskPacketHash: string; hashAlgorithm: 'sha256'; canonicalizationVersion: 1; approvedAt: string };
+export type StepExportReceipt = { stepId: string; runId: string; taskPacketHash: string; hashAlgorithm: 'sha256'; canonicalizationVersion: 1; exportedAt: string };
+
 export type StepTransitionAudit = {
   stepId: string;
   runId: string;
@@ -76,7 +79,9 @@ export type StepState = {
   revision?: number;
   transitionAudit?: StepTransitionAudit[];
   approvedAt?: string;
+  taskApproval?: TaskApprovalBinding;
   exportedAt?: string;
+  exportReceipt?: StepExportReceipt;
   importedAt?: string;
   executionResult?: StepExecutionSummary;
   review?: StepReviewSummary;

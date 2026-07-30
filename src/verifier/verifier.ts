@@ -1,10 +1,11 @@
 import { readFile, stat } from 'node:fs/promises';
-import { taskPacketSchema, type TaskPacket } from '../protocols/task-packet.js';
 import { resolveAcceptanceProfile } from '../acceptance/acceptance-policy.js';
 import { getRunDirectory, getTaskPacketPath, readStepState, writeJson } from '../workflow/step-store.js';
 import { transitionStep } from '../workflow/step-transition.js';
 import { runAcceptanceCheck, type CommandRunner } from './command-runner.js';
 import type { VerificationResult } from './verification-result.js';
+import { assertCurrentTaskApproved, sameHash, TaskApprovalError } from '../task/task-packet-integrity.js';
+import type { ExecutorRunRecord } from '../executors/executor-run-store.js';
 
 export type VerifyStepResult = { stateStatus: 'VERIFIED' | 'BLOCKED'; result: VerificationResult };
 
@@ -12,7 +13,10 @@ export async function verifyStep(stepId: string, projectRoot: string = process.c
   const state = await readStepState(stepId);
   if (!state) return undefined;
   const runId = state.currentRunId;
-  const task = await readTaskPacket(getTaskPacketPath(stepId, runId));
+  // Integrity failures intentionally happen before a receipt, transition, or acceptance process.
+  const approved = await assertCurrentTaskApproved({ stepId, runId, taskPath: getTaskPacketPath(stepId, runId) });
+  const task = approved.taskPacket;
+  await assertExecutionChain(stepId, runId, approved.taskPacketHash, approved.hashAlgorithm, approved.canonicalizationVersion, state);
   const createdAt = new Date().toISOString();
   const blocked = async (reason: string): Promise<VerifyStepResult> => {
     const result: VerificationResult = { stepId, runId, createdAt, status: 'blocked', reason, commands: [], summary: { total: 0, passed: 0, failed: 0 } };
@@ -41,9 +45,6 @@ export async function verifyStep(stepId: string, projectRoot: string = process.c
   return { stateStatus, result };
 }
 
-async function readTaskPacket(taskPath: string): Promise<TaskPacket> {
-  return taskPacketSchema.parse(JSON.parse(await readFile(taskPath, 'utf8')));
-}
 async function writeVerification(stepId: string, runId: string, result: VerificationResult, state: NonNullable<Awaited<ReturnType<typeof readStepState>>>, stateStatus: 'VERIFIED' | 'BLOCKED'): Promise<void> {
   const now = new Date().toISOString();
   await writeJson(getTestsPath(stepId, runId), result);
@@ -53,3 +54,14 @@ async function writeVerification(stepId: string, runId: string, result: Verifica
   if (!transitioned.ok) throw new Error(`${transitioned.code}: ${transitioned.message}`);
 }
 export function getTestsPath(stepId: string, runId: string): string { return `${getRunDirectory(stepId, runId)}/tests.json`; }
+
+async function assertExecutionChain(stepId: string, runId: string, hash: string, algorithm: 'sha256', version: 1, state: NonNullable<Awaited<ReturnType<typeof readStepState>>>): Promise<void> {
+  if (!state.exportReceipt || state.exportReceipt.stepId !== stepId || state.exportReceipt.runId !== runId || state.exportReceipt.hashAlgorithm !== algorithm || state.exportReceipt.canonicalizationVersion !== version || !sameHash(state.exportReceipt.taskPacketHash, hash)) throw new TaskApprovalError('task_export_hash_mismatch', 'Export receipt does not match the currently approved TaskPacket. Export and execute again.');
+  let record: ExecutorRunRecord;
+  try { record = JSON.parse(await readFile(`${getRunDirectory(stepId, runId)}/executor-run.json`, 'utf8')) as ExecutorRunRecord; }
+  catch { throw new TaskApprovalError('task_execution_hash_missing', 'Execution receipt is missing. Execute the current approved TaskPacket before verify.'); }
+  if (record.stepId !== stepId || record.runId !== runId) throw new TaskApprovalError('task_approval_binding_mismatch', 'Execution receipt belongs to a different step or run.');
+  if (record.hashAlgorithm !== algorithm || record.canonicalizationVersion !== version) throw new TaskApprovalError('task_hash_version_unsupported', 'Execution receipt uses an unsupported hash or canonicalization version. Execute the current TaskPacket again.');
+  if (!record.taskPacketHash) throw new TaskApprovalError('task_execution_hash_missing', 'Execution receipt has no TaskPacket hash. Execute the current TaskPacket again.');
+  if (!sameHash(record.taskPacketHash, hash)) throw new TaskApprovalError('task_execution_hash_mismatch', 'Execution receipt does not match the current approved TaskPacket. Execute it again before verify.');
+}

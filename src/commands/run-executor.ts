@@ -16,6 +16,7 @@ import {
   getTaskPacketPath,
   readStepState,
 } from '../workflow/step-store.js';
+import { assertCurrentTaskApproved, sameHash, TaskApprovalError } from '../task/task-packet-integrity.js';
 
 export type RunExecutorOptions = {
   executor?: ExecutorName;
@@ -88,6 +89,15 @@ export async function runExecutorCommand(stepId: string, options: RunExecutorOpt
     return;
   }
 
+  let approved;
+  try { approved = await assertCurrentTaskApproved({ stepId, runId, taskPath }); }
+  catch (error) { reportApprovalError(error); return; }
+  if (!state.exportReceipt || state.exportReceipt.stepId !== stepId || state.exportReceipt.runId !== runId || state.exportReceipt.hashAlgorithm !== approved.hashAlgorithm || state.exportReceipt.canonicalizationVersion !== approved.canonicalizationVersion || !sameHash(state.exportReceipt.taskPacketHash, approved.taskPacketHash)) {
+    console.error('task_export_hash_mismatch: Export receipt does not match the currently approved TaskPacket. Export the current TaskPacket again before execution.');
+    process.exitCode = 1;
+    return;
+  }
+
   const config = await readExecutorConfig();
   const timeoutMs = executorName === 'codex' ? config.codex.timeoutMs : 60_000;
   const input: ExecutorInput = {
@@ -100,6 +110,9 @@ export async function runExecutorCommand(stepId: string, options: RunExecutorOpt
     rawOutputPath: path.join(runDir, 'executor-output.md'),
     candidateOutputPath: path.join(runDir, 'execution-result.candidate.md'),
     timeoutMs,
+    taskPacketHash: approved.taskPacketHash,
+    hashAlgorithm: approved.hashAlgorithm,
+    canonicalizationVersion: approved.canonicalizationVersion,
     confirmed: executorName === 'codex' ? options.confirm === true : undefined,
     sandboxOverride,
   };
@@ -131,6 +144,8 @@ export async function runExecutorCommand(stepId: string, options: RunExecutorOpt
     console.log(`3. npm run dev -- git-check ${stepId}`);
   }
 }
+
+function reportApprovalError(error: unknown): void { console.error(error instanceof TaskApprovalError ? `${error.code}: ${error.message}` : 'task_approval_required: Current TaskPacket must be approved before execution.'); process.exitCode = 1; }
 
 function createExecutor(executorName: ExecutorName, config: Awaited<ReturnType<typeof readExecutorConfig>>): Executor {
   if (executorName === 'manual') return new ManualExecutor();

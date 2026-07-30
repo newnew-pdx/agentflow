@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isSensitivePath } from '../git/git-inspector.js';
-import { taskPacketSchema, type TaskPacket } from '../protocols/index.js';
+import { type TaskPacket } from '../protocols/index.js';
 import { pathExists } from '../utils/fs.js';
 import {
   getExecutionPromptPath,
@@ -10,6 +10,7 @@ import {
   readStepState,
   writeText,
 } from '../workflow/step-store.js';
+import { assertCurrentTaskApproved } from '../task/task-packet-integrity.js';
 
 export type ExecutionPromptResult = {
   stepId: string;
@@ -36,11 +37,8 @@ export async function createExecutionPrompt(stepId: string): Promise<ExecutionPr
 
   const runId = state.currentRunId;
   const taskPath = getTaskPacketPath(stepId, runId);
-  if (!(await pathExists(taskPath))) {
-    throw new Error(`TaskPacket not found: ${path.relative(process.cwd(), taskPath)}`);
-  }
-
-  const task = taskPacketSchema.parse(JSON.parse(await readFile(taskPath, 'utf8')));
+  const approved = await assertCurrentTaskApproved({ stepId, runId, taskPath });
+  const task = approved.taskPacket;
   const promptPath = getExecutionPromptPath(stepId, runId);
   const contextStatus = await collectContextStatus(stepId, runId, task);
   const fixContext = await collectFixContext(stepId, runId, state.fixSourceRunId);
