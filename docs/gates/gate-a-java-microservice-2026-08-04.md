@@ -1,6 +1,6 @@
 # Gate A: Java Microservice Pilot (2026-08-04)
 
-**Status:** Blocked — conservative scoped staging boundary requires a follow-up Step23 correction.
+**Status:** Passed after Step23 follow-up (2026-08-04).
 
 ## Environment
 
@@ -32,6 +32,10 @@ Define and implement an explicit human-approved handoff for a mixed baseline bef
 ## Follow-up implementation
 
 The Step23 follow-up accepts a changed non-sensitive file as a staging target only when that exact path was present in an explicitly `mixed-approved` baseline. Evidence emits a warning that the manual staging action includes approved baseline content; unapproved baselines and sensitive paths remain blocked. Git status now uses `--untracked-files=all`, so nested untracked paths are recorded individually rather than as a directory placeholder. Regression coverage verifies the approved-baseline Fix case.
+
+## Final Gate result
+
+After the follow-up, `S002/R002` regenerated its Git evidence, recovered from `CHECKPOINT_BLOCKED` to `CHECKPOINT_READY`, and emitted the exact command `git add -- "docs/agentflow-gate-a-fix.md"` with the approved-baseline warning. The human commit `75abea95bac89811c88bebb09725a60ed78e3a86` completed the Fix path. Gate A therefore passes: clean baseline, scoped evidence, Maven verification, review, Fix reapproval, conservative recovery, and human-scoped commits all have recorded evidence.
 
 ## Deferred evidence
 
