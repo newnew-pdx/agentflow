@@ -1025,7 +1025,7 @@ Codex
 
 # Gate B：Local Automation Pilot
 
-**Status:** Planned
+**Status:** Blocked — external Codex CLI upgrade or compatible model required (2026-08-04)
 
 Gate B 不是新功能 Step。Step26 完成后，在不接入 AgentChat 的情况下，使用真实 Java 小任务验证本地自动续流。
 
@@ -1715,7 +1715,7 @@ Export
 ## Current entry point
 
 ```text
-Current active step: Gate B
-Next candidate step: Step27 (after Gate B verification)
-Next action: Validate the local continuation on the real Java fixture without a Web Provider.
+Current active step: Gate B (blocked externally)
+Next candidate step: Step27 (only after Gate B passes)
+Next action: Upgrade the local Codex CLI or configure a model supported by it, then rerun the isolated Java Gate B worktree.
 ```
