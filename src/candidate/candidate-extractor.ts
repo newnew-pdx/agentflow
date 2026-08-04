@@ -24,7 +24,7 @@ export async function extractCandidate(input: CandidateExtractorInput): Promise<
     let source: string;
     try { source = await readFile(sourcePath, 'utf8'); } catch { return failure('candidate_read_failed', [sourcePath], input, ignoredTemplatePaths); }
     let value: unknown;
-    try { value = JSON.parse(stripUtf8Bom(source)); } catch { return failure('candidate_json_invalid', [sourcePath], input, ignoredTemplatePaths); }
+    try { value = parseCandidateSource(source); } catch { return failure('candidate_json_invalid', [sourcePath], input, ignoredTemplatePaths); }
     if (isTemplateCandidate(value)) { ignoredTemplatePaths.push(sourcePath); continue; }
     const type = detectCandidateType(value);
     if (type === 'unknown') return failure('candidate_protocol_unsupported', [sourcePath], input, ignoredTemplatePaths);
@@ -40,6 +40,15 @@ export async function extractCandidate(input: CandidateExtractorInput): Promise<
 }
 
 export function stripUtf8Bom(source: string): string { return source.charCodeAt(0) === 0xfeff ? source.slice(1) : source; }
+
+/** Accept an exact JSON response or exactly one fenced JSON object from an executor transcript. */
+function parseCandidateSource(source: string): unknown {
+  const normalized = stripUtf8Bom(source).trim();
+  try { return JSON.parse(normalized); } catch { /* executor output may wrap its result in Markdown */ }
+  const matches = [...normalized.matchAll(/```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```/gi)];
+  if (matches.length !== 1) throw new Error('Expected exactly one fenced JSON candidate.');
+  return JSON.parse(matches[0]![1]!);
+}
 
 function parseSupportedCandidate(type: Exclude<CandidateType, 'unknown'>, value: unknown): { ok: true; data: ExecutionResult | ReviewResult | TaskPacket } | { ok: false; issues: ValidationIssue[] } {
   const result = type === 'ExecutionResult' ? executionResultSchema.safeParse(value) : type === 'ReviewResult' ? reviewResultSchema.safeParse(value) : taskPacketSchema.safeParse(value);

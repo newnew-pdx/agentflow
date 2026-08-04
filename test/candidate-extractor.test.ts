@@ -17,6 +17,17 @@ test('extracts one valid candidate, including a UTF-8 BOM', async () => {
   });
 });
 
+test('extracts one ExecutionResult fenced in an executor transcript', async () => {
+  await withTemporaryDirectory(async (fixture) => {
+    const candidate = result({ stepId: 'S001', runId: 'R001' });
+    const target = path.join(fixture.directory, 'executor-output.md');
+    await writeFile(target, `# Executor Output\n\n\`\`\`json\n${JSON.stringify(candidate)}\n\`\`\`\n`, 'utf8');
+    const outcome = await extractCandidate({ filePaths: [target], expectedStepId: 'S001', expectedRunId: 'R001' });
+    assert.equal(outcome.ok, true);
+    if (outcome.ok) assert.equal(outcome.candidate.type, 'ExecutionResult');
+  });
+});
+
 test('ignores explicit templates but never treats a generic type field as a template', async () => {
   await withTemporaryDirectory(async (fixture) => {
     const valid = await writeCandidate(fixture.directory, 'valid.json', result());

@@ -1,8 +1,8 @@
 # AgentFlow Development Roadmap
 
 Status: Active  
-Current implemented baseline: Step0–Step25  
-Current roadmap entry point: Step26  
+Current implemented baseline: Step0–Step26  
+Current roadmap entry point: Gate B  
 Primary goal: Personal development workflow tool  
 Secondary goal: Demonstrable engineering project  
 Last updated: 2026-08-04
@@ -931,7 +931,7 @@ Codex 本地自动续流需要统一决定下一步、风险和人工门，但�
 
 ## Step26：Codex 执行后自动续流
 
-**Status:** Planned
+**Status:** Completed (2026-08-04)
 
 ### Goal
 
@@ -1715,7 +1715,7 @@ Export
 ## Current entry point
 
 ```text
-Current active step: Step26
-Next candidate step: Gate B (after Step26 verification and merge)
-Next action: Automate the local Codex-to-review-prompt continuation after the explicit workspace-write gate.
+Current active step: Gate B
+Next candidate step: Step27 (after Gate B verification)
+Next action: Validate the local continuation on the real Java fixture without a Web Provider.
 ```
