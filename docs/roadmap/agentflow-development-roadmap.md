@@ -741,7 +741,11 @@ TaskPacket 在批准后仍可能被修改。后续 Codex、verify 和自动续�
 
 # Gate A：Core Hardening Pilot
 
-**Status:** Planned
+**Status:** Blocked (2026-08-04)
+
+### Pilot outcome
+
+The Java microservice Gate A pilot completed the clean-baseline path through a manual scoped commit and verified a `changes_required → Fix Run` reapproval path. It exposed a conservative scoped-staging limitation: a Fix changing a file that was already dirty at an explicitly approved baseline has no safely attributable staging path. The immutable record is [Gate A Java microservice pilot](../gates/gate-a-java-microservice-2026-08-04.md). Return to Step23 to add a human-approved baseline handoff or auditable per-file attribution before beginning Step24.
 
 Gate A 不是新功能 Step。Step23 完成后，使用一个小型真实 Java 任务运行人工闭环，验证 Candidate Extractor、命令策略、状态机、Task hash、Git baseline 和 Checkpoint 的组合行为。
 
@@ -1705,7 +1709,7 @@ Export
 ## Current entry point
 
 ```text
-Current active step: None
-Next candidate step: Gate A
-Next action: Run the Core Hardening Pilot on a small real Java task before starting Step24.
+Current active step: Step23 follow-up
+Next candidate step: Step23 follow-up — mixed-baseline Fix attribution
+Next action: Correct the blocked Gate A condition, rerun the Gate A Fix path, then begin Step24 only after Gate A passes.
 ```
