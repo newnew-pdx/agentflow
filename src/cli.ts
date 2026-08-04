@@ -4,6 +4,7 @@ import { advanceCommand } from './commands/advance.js';
 import { buildContextCommand } from './commands/build-context.js';
 import { checkExecutorCommand } from './commands/check-executor.js';
 import { checkpointCommand } from './commands/checkpoint.js';
+import { codexFlowCommand } from './commands/codex-flow.js';
 import { createFixCommand } from './commands/create-fix.js';
 import { createReplanCommand } from './commands/create-replan.js';
 import { exportTaskCommand } from './commands/export-task.js';
@@ -189,6 +190,14 @@ export function createCli(): Command {
     .argument('<stepId>', 'Step ID, for example S001')
     .option('--max-actions <count>', 'maximum safe actions to execute', '10')
     .action(flowCommand);
+
+  program
+    .command('codex-flow')
+    .description('After explicit confirmation, run Codex and continue safe local actions to the review gate')
+    .argument('<stepId>', 'Step ID, for example S001')
+    .requiredOption('--confirm', 'confirm the Codex workspace-write action')
+    .option('--max-actions <count>', 'maximum following safe actions to execute', '10')
+    .action(codexFlowCommand);
 
   program
     .command('build-context')
