@@ -72,6 +72,14 @@ test('transition audit keeps the newest fifty records', async () => {
   });
 });
 
+test('a corrected checkpoint can recover from CHECKPOINT_BLOCKED without bypassing review', async () => {
+  await withStateFixture('CHECKPOINT_BLOCKED', async (root) => {
+    const recovered = await transitionStep({ stepId: 'S001', runId: 'R001', event: 'checkpoint_ready', expectedRevision: 0 });
+    assert.equal(recovered.ok, true);
+    assert.equal((await readState(root)).status, 'CHECKPOINT_READY');
+  });
+});
+
 async function withStateFixture(status: StepState['status'], callback: (root: string) => Promise<void>): Promise<void> {
   await withTemporaryDirectory(async (fixture) => {
     const run = path.join(fixture.directory, '.agent/steps/S001/runs/R001');
