@@ -70,6 +70,30 @@ test('Git evidence renders safe untracked text but never writes binary or sensit
   });
 });
 
+test('an explicitly approved mixed-baseline file remains a precise human staging target for a Fix Run', async () => {
+  await withTemporaryGitRepository(async (fixture) => {
+    const target = path.join(fixture.directory, 'docs/fix-note.md');
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, '# Existing approved note\n', 'utf8');
+    const baseline = await captureGitBaseline(fixture.directory, { approveMixedBaseline: true });
+    await writeStepState(fixture.directory, baseline);
+    await writeFile(target, '# Existing approved note\n\n## Fix resolution\n', 'utf8');
+
+    const originalCwd = process.cwd();
+    process.chdir(fixture.directory);
+    try {
+      const evidence = await collectGitEvidence('S001', fixture.directory);
+      assert.ok(evidence);
+      assert.equal(evidence.baseline?.classification, 'mixed-approved');
+      assert.deepEqual(evidence.incrementalFiles, []);
+      assert.deepEqual(evidence.stagingFiles, ['docs/fix-note.md']);
+      assert.match(evidence.safety.warnings.join('\n'), /explicitly approved baseline files/);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+});
+
 async function writeStepState(root: string, gitBaseline: unknown): Promise<void> {
   const runDirectory = path.join(root, '.agent/steps/S001/runs/R001');
   await mkdir(runDirectory, { recursive: true });

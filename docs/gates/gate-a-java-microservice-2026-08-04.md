@@ -29,6 +29,10 @@ Gate A does not pass yet. The clean path proves the candidate, command-policy, s
 
 Define and implement an explicit human-approved handoff for a mixed baseline before a Fix Run, or preserve a per-file baseline snapshot that supports auditable attribution without staging unrelated pre-existing content. The solution must retain the rule that AgentFlow never suggests `git add .` and must include a temporary-Git regression test for the completed Fix case.
 
+## Follow-up implementation
+
+The Step23 follow-up accepts a changed non-sensitive file as a staging target only when that exact path was present in an explicitly `mixed-approved` baseline. Evidence emits a warning that the manual staging action includes approved baseline content; unapproved baselines and sensitive paths remain blocked. Git status now uses `--untracked-files=all`, so nested untracked paths are recorded individually rather than as a directory placeholder. Regression coverage verifies the approved-baseline Fix case.
+
 ## Deferred evidence
 
 The pilot did not exercise real Codex workspace-write or crash/resume behavior; those remain Step24–26 and Gate B responsibilities.
