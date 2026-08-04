@@ -17,6 +17,7 @@ import {
   readStepState,
 } from '../workflow/step-store.js';
 import { assertCurrentTaskApproved, sameHash, TaskApprovalError } from '../task/task-packet-integrity.js';
+import { finishWorkflowAttempt, startWorkflowAttempt } from '../workflow/workflow-events.js';
 
 export type RunExecutorOptions = {
   executor?: ExecutorName;
@@ -118,9 +119,11 @@ export async function runExecutorCommand(stepId: string, options: RunExecutorOpt
   };
 
   const executor = createExecutor(executorName, config);
+  const attempt = await startWorkflowAttempt({ stepId, runId, action: `executor:${executorName}`, impact: executorName === 'codex' && sandboxOverride === 'workspace-write' ? 'high' : 'safe', inputHash: approved.taskPacketHash });
   const result = await executor.execute(input);
   const record = await writeExecutorRunRecord(input, result);
   await updateStateWithExecutorRun(state, record);
+  await finishWorkflowAttempt(attempt, { status: record.status === 'completed' ? 'completed' : 'failed', outputPath: record.output.rawOutputPath });
 
   console.log(`Executor: ${record.executor}, ${record.status}`);
   console.log(`Run record: ${toRelativePath(input.executorRunPath)}`);
