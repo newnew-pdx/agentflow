@@ -1,11 +1,11 @@
 # AgentFlow Development Roadmap
 
 Status: Active  
-Current implemented baseline: Step0–Step15  
-Current roadmap entry point: Step16  
+Current implemented baseline: Step0–Step22  
+Current roadmap entry point: Step23  
 Primary goal: Personal development workflow tool  
 Secondary goal: Demonstrable engineering project  
-Last updated: 2026-07-16
+Last updated: 2026-08-04
 
 > AgentFlow 后续不会追求短期完成，也不会因为暂停数周而视为放弃。项目采用周末小步推进，每次只处理一个范围明确、能够验证的改动。
 
@@ -265,7 +265,7 @@ Step16 has now confirmed the items above with formal commands and recorded evide
 
 ## Step18：AgentChat 兼容性 Spike
 
-**Status:** Planned
+**Status:** Completed
 
 ### Goal
 
@@ -346,7 +346,7 @@ Step16 has now confirmed the items above with formal commands and recorded evide
 
 ## Step19：统一输入与 Candidate Extractor
 
-**Status:** Planned
+**Status:** Completed
 
 ### Goal
 
@@ -421,7 +421,7 @@ Step16 has now confirmed the items above with formal commands and recorded evide
 
 ## Step20：验收命令安全策略
 
-**Status:** Planned
+**Status:** Completed
 
 ### Goal
 
@@ -499,7 +499,7 @@ Step16 has now confirmed the items above with formal commands and recorded evide
 
 ## Step21：统一状态机
 
-**Status:** Planned
+**Status:** Completed
 
 ### Goal
 
@@ -575,7 +575,14 @@ Step16 has now confirmed the items above with formal commands and recorded evide
 
 ## Step22：任务审批不可变性
 
-**Status:** Planned
+**Status:** Completed
+
+### Verification outcome (2026-08-04)
+
+- Implementation commit: `559ea2d feat(approval): bind task execution to approved packet hash`.
+- Added end-to-end regression coverage proving that a TaskPacket changed after approval cannot export, execute, or verify, and that an execution receipt for earlier approved content cannot verify after the TaskPacket is reapproved.
+- `npm test` passed with 27 tests; `npm run typecheck` and `npm run dev -- --help` also passed in a normal Windows PowerShell terminal.
+- The restricted runner cannot create Node test subprocesses (`spawn EPERM`); the normal-terminal result above is the verification evidence.
 
 ### Goal
 
@@ -1692,6 +1699,6 @@ Export
 
 ```text
 Current active step: None
-Next candidate step: Step16
-Next action: Discuss Step16 scope and verification plan before implementation
+Next candidate step: Step23
+Next action: Implement Git baseline and scoped evidence, then run Gate A on a small real Java task.
 ```
