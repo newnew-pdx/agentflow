@@ -45,6 +45,12 @@ export function decideCheckpoint(evidence: CheckpointEvidence): CheckpointDecisi
       blockingReasons.push('Current directory is not a Git repository.');
     }
 
+    if (!evidence.git.baseline) {
+      blockingReasons.push('Git baseline is missing.');
+    } else if (evidence.git.baseline.classification === 'mixed-unapproved') {
+      blockingReasons.push('Mixed Git baseline requires explicit human approval.');
+    }
+
     const sensitiveFiles = collectSensitiveFiles(evidence.git);
     if (sensitiveFiles.length > 0) {
       blockingReasons.push(`Sensitive file paths detected: ${sensitiveFiles.join(', ')}.`);
@@ -52,6 +58,9 @@ export function decideCheckpoint(evidence: CheckpointEvidence): CheckpointDecisi
 
     if (evidence.git.changedFiles.length === 0) {
       warnings.push('No changed files were found in Git evidence.');
+    }
+    if (evidence.git.stagingFiles.length === 0) {
+      blockingReasons.push('No safely attributable Step files are available for staging.');
     }
   }
 

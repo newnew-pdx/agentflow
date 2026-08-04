@@ -71,6 +71,7 @@ export function createCli(): Command {
     .command('export-task')
     .description('Export the current TaskPacket for a Step')
     .argument('<stepId>', 'Step ID, for example S001')
+    .option('--approve-mixed-baseline', 'record explicit human approval for an existing mixed Git baseline')
     .action(exportTaskCommand);
 
   program

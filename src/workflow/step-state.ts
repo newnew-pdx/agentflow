@@ -57,6 +57,7 @@ export type StepExecutorRunSummary = {
 
 export type TaskApprovalBinding = { version: 1; stepId: string; runId: string; taskPacketHash: string; hashAlgorithm: 'sha256'; canonicalizationVersion: 1; approvedAt: string };
 export type StepExportReceipt = { stepId: string; runId: string; taskPacketHash: string; hashAlgorithm: 'sha256'; canonicalizationVersion: 1; exportedAt: string };
+export type StepGitBaseline = { capturedAt: string; head: string; branch: string; statusShort: string; changedFiles: string[]; dirtyPatchHash?: string; untracked: Array<{ path: string; sha256: string; size: number; kind: 'text' | 'binary' | 'sensitive' }>; classification: 'clean' | 'mixed-approved' | 'mixed-unapproved'; approvedAt?: string };
 
 export type StepTransitionAudit = {
   stepId: string;
@@ -82,6 +83,7 @@ export type StepState = {
   taskApproval?: TaskApprovalBinding;
   exportedAt?: string;
   exportReceipt?: StepExportReceipt;
+  gitBaseline?: StepGitBaseline;
   importedAt?: string;
   executionResult?: StepExecutionSummary;
   review?: StepReviewSummary;
