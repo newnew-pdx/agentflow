@@ -1025,7 +1025,7 @@ Codex
 
 # Gate B：Local Automation Pilot
 
-**Status:** In progress — real success path passed; review-gated cases remain (2026-08-04)
+**Status:** Completed (2026-08-05)
 
 Gate B 不是新功能 Step。Step26 完成后，在不接入 AgentChat 的情况下，使用真实 Java 小任务验证本地自动续流。
 
@@ -1715,7 +1715,7 @@ Export
 ## Current entry point
 
 ```text
-Current active step: Gate B
-Next candidate step: Step27 (only after Gate B passes)
-Next action: Obtain a human Web Review verdict for the real Java run, then complete the review-gated Fix Run and recovery cases.
+Current active step: Step27
+Next candidate step: Step28 (after Step27 verification and merge)
+Next action: Define the WebProvider contract and outbound-data policy without invoking a provider.
 ```
