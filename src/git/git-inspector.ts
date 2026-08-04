@@ -10,7 +10,7 @@ const maxSyntheticTextBytes = 200_000;
 
 export async function captureGitBaseline(cwd: string = process.cwd(), options: { approveMixedBaseline?: boolean } = {}): Promise<GitBaseline> {
   const [head, branch, statusShort, patch, untrackedPaths] = await Promise.all([
-    runGitText(['rev-parse', '--verify', 'HEAD'], cwd), runGitText(['branch', '--show-current'], cwd), runGitText(['status', '--short'], cwd),
+    runGitText(['rev-parse', '--verify', 'HEAD'], cwd), runGitText(['branch', '--show-current'], cwd), runGitText(['status', '--short', '--untracked-files=all'], cwd),
     runGitText(['diff', 'HEAD'], cwd), runGitText(['ls-files', '--others', '--exclude-standard'], cwd),
   ]);
   const untracked = await Promise.all(lines(untrackedPaths).map((file) => snapshotFile(cwd, file)));
@@ -28,15 +28,18 @@ export async function collectGitEvidence(stepId: string, cwd: string = process.c
   const isGitRepository = (await runGit(['rev-parse', '--is-inside-work-tree'], cwd)).exitCode === 0;
   if (!isGitRepository) return persist(stepId, runId, { stepId, runId, createdAt, isGitRepository: false, hasUncommittedChanges: false, changedFiles: [], statusShort: '', diffStat: '', incrementalFiles: [], stagingFiles: [], safety: { sensitiveFilesDetected: [], warnings: [] } }, state);
   const [branch, statusShort, diffNames, diffStat, untrackedPaths] = await Promise.all([
-    runGitText(['branch', '--show-current'], cwd), runGitText(['status', '--short'], cwd), runGitText(['diff', '--name-only', 'HEAD'], cwd), runGitText(['diff', '--stat'], cwd), runGitText(['ls-files', '--others', '--exclude-standard'], cwd),
+    runGitText(['branch', '--show-current'], cwd), runGitText(['status', '--short', '--untracked-files=all'], cwd), runGitText(['diff', '--name-only', 'HEAD'], cwd), runGitText(['diff', '--stat'], cwd), runGitText(['ls-files', '--others', '--exclude-standard'], cwd),
   ]);
   const changedFiles = collectChangedFiles(statusShort, diffNames).filter((file) => file !== '.agent' && !file.startsWith('.agent/')); const baseline = state.gitBaseline as GitBaseline | undefined;
   const baselineFiles = new Set(baseline?.changedFiles ?? []); const incrementalFiles = changedFiles.filter((file) => !baselineFiles.has(file));
+  const approvedBaselineFiles = baseline?.classification === 'mixed-approved'
+    ? changedFiles.filter((file) => baselineFiles.has(file) && !isSensitivePath(file)) : [];
   const sensitiveFiles = changedFiles.filter(isSensitivePath);
   const warnings = sensitiveFiles.map((file) => `Sensitive file path detected; diff content omitted from patch: ${file}`);
   if (!baseline) warnings.push('Git baseline is missing; scoped staging is unavailable.');
   if (baseline?.classification === 'mixed-unapproved') warnings.push('Mixed baseline is not approved; checkpoint must remain blocked.');
-  const safeFiles = incrementalFiles.filter((file) => !isSensitivePath(file));
+  if (approvedBaselineFiles.length > 0) warnings.push(`Staging includes explicitly approved baseline files: ${approvedBaselineFiles.join(', ')}.`);
+  const safeFiles = [...new Set([...incrementalFiles.filter((file) => !isSensitivePath(file)), ...approvedBaselineFiles])].sort();
   const trackedPatch = safeFiles.length ? await runGitText(['diff', 'HEAD', '--', ...safeFiles], cwd) : '';
   const untracked = new Set(lines(untrackedPaths)); const textParts: string[] = [];
   for (const file of safeFiles.filter((file) => untracked.has(file))) { const text = await safeText(cwd, file); if (text !== undefined) textParts.push(syntheticAddition(file, text)); else warnings.push(`Untracked file content omitted: ${file}`); }
