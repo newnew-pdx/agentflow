@@ -7,7 +7,8 @@ export const STEP_TRANSITIONS: Readonly<Record<StepStatus, Partial<Record<StepTr
   DRAFT: { approved: 'APPROVED' }, APPROVED: { exported: 'EXPORTED' }, EXPORTED: { execution_imported: 'RESULT_IMPORTED', execution_failed: 'BLOCKED' }, RESULT_IMPORTED: { verification_passed: 'VERIFIED', verification_failed: 'BLOCKED' }, VERIFIED: { review_approved: 'REVIEW_APPROVED', review_changes_required: 'CHANGES_REQUIRED', review_replan_required: 'REPLAN_REQUIRED', review_rejected: 'REVIEW_REJECTED' }, BLOCKED: {}, REVIEW_APPROVED: { checkpoint_ready: 'CHECKPOINT_READY', checkpoint_blocked: 'CHECKPOINT_BLOCKED' }, CHANGES_REQUIRED: { fix_created: 'FIX_DRAFT' }, REPLAN_REQUIRED: { replan_requested: 'REPLAN_DRAFT' }, REVIEW_REJECTED: { fix_created: 'FIX_DRAFT' }, FIX_DRAFT: { fix_approved: 'FIX_APPROVED' }, FIX_APPROVED: { fix_exported: 'FIX_EXPORTED' }, FIX_EXPORTED: { execution_imported: 'RESULT_IMPORTED', execution_failed: 'BLOCKED' }, REPLAN_DRAFT: {}, CHECKPOINT_READY: { completed: 'COMPLETED' }, CHECKPOINT_BLOCKED: {}, COMPLETED: {},
 };
 export type TransitionErrorCode = 'step_not_found' | 'current_run_not_found' | 'run_not_found' | 'stale_run_rejected' | 'state_unknown' | 'state_conflict' | 'transition_not_allowed' | 'state_write_failed' | 'transition_audit_failed';
-export type TransitionStepInput = { stepId: string; runId: string; event: StepTransitionEvent; expectedStatus?: StepStatus; expectedRevision?: number; nextRunId?: string; patch?: Partial<Omit<StepState, 'stepId' | 'status' | 'currentRunId' | 'createdAt' | 'revision' | 'transitionAudit'>> };
+type TransitionPatch = Partial<Pick<StepState, 'approvedAt' | 'taskApproval' | 'exportedAt' | 'exportReceipt' | 'importedAt' | 'executionResult' | 'review' | 'verification' | 'previousRunId' | 'fixCreatedAt' | 'fixSourceRunId' | 'fixFindingsCount' | 'replanRequestedAt' | 'replanSourceRunId' | 'checkpoint'>>;
+export type TransitionStepInput = { stepId: string; runId: string; event: StepTransitionEvent; expectedStatus?: StepStatus; expectedRevision?: number; nextRunId?: string; patch?: TransitionPatch };
 export type TransitionStepResult = { ok: true; changed: true; fromStepStatus: StepStatus; toStepStatus: StepStatus; revision: number } | { ok: false; code: TransitionErrorCode; message: string };
 export type MetadataPatch = Pick<StepState, 'executorRun'> | Pick<StepState, 'gitCheck'>;
 export type MetadataUpdateInput = { stepId: string; runId: string; expectedRevision: number; patch: MetadataPatch };
@@ -23,6 +24,7 @@ export async function transitionStep(input: TransitionStepInput): Promise<Transi
   if (!(await pathExists(getRunDirectory(input.stepId, input.runId)))) return rejectWithAudit(state, input, { code: 'run_not_found', message: `Run ${input.stepId}/${input.runId} not found.` });
   if (!isStepStatus(state.status)) return rejectWithAudit(state, input, { code: 'state_unknown', message: `Step ${input.stepId} has an unknown status.` });
   if (input.expectedStatus && input.expectedStatus !== state.status) return rejectWithAudit(state, input, { code: 'state_conflict', message: `Expected ${input.expectedStatus}, found ${state.status}.` });
+  if (input.patch && !isTransitionPatch(input.patch)) return rejectWithAudit(state, input, { code: 'state_conflict', message: 'Transition patch contains protected fields.' });
   const toStatus = STEP_TRANSITIONS[state.status][input.event];
   if (!toStatus) return rejectWithAudit(state, input, { code: 'transition_not_allowed', message: `${input.event} is not allowed from ${state.status}.` });
   if (input.nextRunId && !(await pathExists(getRunDirectory(input.stepId, input.nextRunId)))) return rejectWithAudit(state, input, { code: 'run_not_found', message: `Run ${input.stepId}/${input.nextRunId} not found.` });
@@ -54,6 +56,7 @@ function validateCurrent(state: StepState, stepId: string, runId: string, expect
   return undefined;
 }
 function revisionOf(state: StepState): number { return state.revision ?? 0; }
+function isTransitionPatch(patch: TransitionPatch): boolean { const allowed = new Set(['approvedAt', 'taskApproval', 'exportedAt', 'exportReceipt', 'importedAt', 'executionResult', 'review', 'verification', 'previousRunId', 'fixCreatedAt', 'fixSourceRunId', 'fixFindingsCount', 'replanRequestedAt', 'replanSourceRunId', 'checkpoint']); return Object.keys(patch).every((key) => allowed.has(key)); }
 function isMetadataPatch(patch: MetadataPatch): boolean { const keys = Object.keys(patch); return keys.length > 0 && keys.every((key) => key === 'executorRun' || key === 'gitCheck'); }
 function makeAudit(input: Pick<TransitionStepInput, 'stepId' | 'runId' | 'event'>, fromStepStatus: StepStatus | undefined, toStepStatus: StepStatus | undefined, result: StepTransitionAudit['result'], reasonCode?: string): StepTransitionAudit { return { stepId: input.stepId, runId: input.runId, event: input.event, fromStepStatus, toStepStatus, result, reasonCode, occurredAt: new Date().toISOString() }; }
 function withAudit(state: StepState, audit: StepTransitionAudit): StepState { return { ...state, transitionAudit: [...(state.transitionAudit ?? []), audit].slice(-maxAuditEntries) }; }

@@ -23,6 +23,9 @@ export type ExecutorRunRecord = {
   startedAt: string;
   finishedAt: string;
   durationMs: number;
+  taskPacketHash: string;
+  hashAlgorithm: 'sha256';
+  canonicalizationVersion: 1;
   input: {
     taskPath: string;
     executionRequestPath: string;
@@ -58,6 +61,9 @@ export async function writeExecutorRunRecord(input: ExecutorInput, result: Execu
     startedAt: result.startedAt,
     finishedAt: result.finishedAt,
     durationMs: result.durationMs,
+    taskPacketHash: input.taskPacketHash,
+    hashAlgorithm: input.hashAlgorithm,
+    canonicalizationVersion: input.canonicalizationVersion,
     input: {
       taskPath: toRelativePath(input.taskPath),
       executionRequestPath: toRelativePath(input.executionRequestPath),

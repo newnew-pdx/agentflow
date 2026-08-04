@@ -9,6 +9,7 @@ import { verifyStep } from '../src/verifier/verifier.js';
 import { runAcceptanceCheck, type CommandRunner } from '../src/verifier/command-runner.js';
 import type { ResolvedAcceptanceCheck } from '../src/acceptance/acceptance-policy.js';
 import { withTemporaryDirectory } from './helpers/fixtures.js';
+import { loadCanonicalTaskPacket } from '../src/task/task-packet-integrity.js';
 
 const basePacket = {
   protocolVersion: 'agentflow.v1', stepId: 'S001', runId: 'R001', goal: 'test', scope: ['test'], outOfScope: [],
@@ -118,8 +119,12 @@ async function withVerificationFixture(packet: object, callback: (root: string, 
   await withTemporaryDirectory(async (fixture) => {
     const run = path.join(fixture.directory, '.agent/steps/S001/runs/R001');
     await mkdir(run, { recursive: true });
-    await writeFile(path.join(fixture.directory, '.agent/steps/S001/state.json'), JSON.stringify({ stepId: 'S001', status: 'RESULT_IMPORTED', goal: 'test', currentRunId: 'R001', createdAt: basePacket.createdAt, updatedAt: basePacket.createdAt }), 'utf8');
-    await writeFile(path.join(run, 'task.json'), JSON.stringify(packet), 'utf8');
+    const taskPath = path.join(run, 'task.json');
+    await writeFile(taskPath, JSON.stringify(packet), 'utf8');
+    const canonical = await loadCanonicalTaskPacket(taskPath);
+    const binding = { version: 1 as const, stepId: 'S001', runId: 'R001', taskPacketHash: canonical.hash, hashAlgorithm: canonical.hashAlgorithm, canonicalizationVersion: canonical.canonicalizationVersion, approvedAt: basePacket.createdAt };
+    await writeFile(path.join(fixture.directory, '.agent/steps/S001/state.json'), JSON.stringify({ stepId: 'S001', status: 'RESULT_IMPORTED', goal: 'test', currentRunId: 'R001', createdAt: basePacket.createdAt, updatedAt: basePacket.createdAt, taskApproval: binding, exportReceipt: { ...binding, exportedAt: basePacket.createdAt } }), 'utf8');
+    await writeFile(path.join(run, 'executor-run.json'), JSON.stringify({ stepId: 'S001', runId: 'R001', taskPacketHash: canonical.hash, hashAlgorithm: canonical.hashAlgorithm, canonicalizationVersion: canonical.canonicalizationVersion }), 'utf8');
     const originalCwd = process.cwd();
     process.chdir(fixture.directory);
     try {
