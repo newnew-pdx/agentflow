@@ -657,7 +657,14 @@ TaskPacket 在批准后仍可能被修改。后续 Codex、verify 和自动续�
 
 ## Step23：Git Evidence 与 Checkpoint
 
-**Status:** Planned
+**Status:** Completed
+
+### Verification outcome (2026-08-04)
+
+- Implementation: the export boundary records a Git baseline with HEAD, branch, status, dirty-patch hash, untracked-file hashes, and explicit clean/mixed classification; `git-check` emits scoped incremental evidence and safe staging paths only.
+- Mixed baselines are `mixed-unapproved` unless explicitly confirmed with `export-task --approve-mixed-baseline`; Checkpoint blocks unapproved or missing baselines and never suggests `git add .`.
+- Untracked UTF-8 text can be rendered in a synthetic diff; binary and sensitive files remain metadata-only, and AgentFlow's own `.agent/` artifacts are excluded from repository evidence.
+- `npm test` passed with 30 tests; `npm run typecheck` and `npm run dev -- --help` passed in a normal Windows PowerShell terminal.
 
 ### Goal
 
@@ -1699,6 +1706,6 @@ Export
 
 ```text
 Current active step: None
-Next candidate step: Step23
-Next action: Implement Git baseline and scoped evidence, then run Gate A on a small real Java task.
+Next candidate step: Gate A
+Next action: Run the Core Hardening Pilot on a small real Java task before starting Step24.
 ```

@@ -54,10 +54,16 @@ ${taskGoal}
 - Branch: ${git?.branch || 'N/A'}
 - Changed Files: ${git?.changedFiles.length ?? 'N/A'}
 - Has Uncommitted Changes: ${git ? String(git.hasUncommittedChanges) : 'N/A'}
+- Baseline: ${git?.baseline?.classification ?? 'missing'}
+- Step Incremental Files: ${git?.incrementalFiles.length ?? 'N/A'}
 
 ### Changed Files
 
 ${formatList(git?.changedFiles ?? [])}
+
+### Files Safe to Stage
+
+${formatList(git?.stagingFiles ?? [])}
 
 ## Safety
 
@@ -85,7 +91,7 @@ ${commitMessage}
 ## Next Manual Commands
 
 \`\`\`bash
-git add .
+${git?.stagingFiles.length ? `git add -- ${git.stagingFiles.map(quoteGitPath).join(' ')}` : '# No safe scoped staging command is available.'}
 git status --short
 git commit -m "${escapeForDoubleQuotedShell(commitMessage)}"
 \`\`\`
@@ -100,4 +106,8 @@ function formatList(items: string[]): string {
 
 function escapeForDoubleQuotedShell(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function quoteGitPath(value: string): string {
+  return `"${value.replace(/([\\"])/g, '\\$1')}"`;
 }
