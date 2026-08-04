@@ -43,4 +43,6 @@ The user explicitly authorized a synthetic `changes_required` verdict, which cre
 
 AgentFlow imported the failed receipt and transitioned the Step to `BLOCKED`; it did not run verify, Git evidence, review prompt, checkpoint, or commit. A subsequent `resume S001` returned `Paused: manual_gate:blocked` and appended no new executor event, proving that completed high-impact attempts were not replayed.
 
-Gate B is not passed yet. Candidate-ambiguity and process-interruption recovery evidence remain. The Fix Run's failed-receipt and duplicate-resume safety cases are now covered.
+Candidate ambiguity is now covered in the isolated Java worktree: two valid `ExecutionResult` candidates both matched `S001/R002`; `import-candidate` paused with `candidate_ambiguous`, listed both sources, and the SHA-256 of `state.json` was unchanged before and after.
+
+Gate B is not passed yet. Process-interruption recovery evidence remains. The Fix Run's failed-receipt and duplicate-resume safety cases are now covered.
