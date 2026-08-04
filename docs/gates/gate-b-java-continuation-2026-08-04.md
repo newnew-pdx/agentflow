@@ -39,4 +39,8 @@ The clean retry completed its explicitly confirmed local continuation:
 
 ## Remaining Gate B cases
 
-Gate B is not passed yet. It still needs candidate-ambiguity/verification-failure pause evidence, process-interruption and duplicate-resume evidence, and a Fix Run through the local continuation. The Fix Run requires a human Web Review verdict (or explicit authorization to use a synthetic test verdict); this gate will not be impersonated automatically.
+The user explicitly authorized a synthetic `changes_required` verdict, which created Fix Run `R002`. Its first Codex result was deliberately retained as a safe pause because the local 50,000-character output cap truncated the receipt. A second run with a larger local cap produced one complete receipt whose status was `failed`: Codex incorrectly attempted `npm run build` despite the Fix TaskPacket retaining `maven.standard`, then also recorded successful `mvn test`.
+
+AgentFlow imported the failed receipt and transitioned the Step to `BLOCKED`; it did not run verify, Git evidence, review prompt, checkpoint, or commit. A subsequent `resume S001` returned `Paused: manual_gate:blocked` and appended no new executor event, proving that completed high-impact attempts were not replayed.
+
+Gate B is not passed yet. Candidate-ambiguity and process-interruption recovery evidence remain. The Fix Run's failed-receipt and duplicate-resume safety cases are now covered.
