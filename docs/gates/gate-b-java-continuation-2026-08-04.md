@@ -1,6 +1,6 @@
 # Gate B: Java Local Continuation Pilot
 
-**Status:** In progress — real success path passed; review-gated cases remain.
+**Status:** Completed (2026-08-05).
 
 ## Scope and isolation
 
@@ -45,4 +45,8 @@ AgentFlow imported the failed receipt and transitioned the Step to `BLOCKED`; it
 
 Candidate ambiguity is now covered in the isolated Java worktree: two valid `ExecutionResult` candidates both matched `S001/R002`; `import-candidate` paused with `candidate_ambiguous`, listed both sources, and the SHA-256 of `state.json` was unchanged before and after.
 
-Gate B is not passed yet. Process-interruption recovery evidence remains. The Fix Run's failed-receipt and duplicate-resume safety cases are now covered.
+## Completion
+
+The intentional interruption case used a separate isolated Java worktree. After the confirmed Codex action wrote its high-impact `started` event, only that new process tree was terminated. `resume S001` returned `Paused: A high-impact attempt started without a terminal event.` and did not append a new executor event.
+
+Gate B is complete: the real success path, candidate ambiguity, failed-receipt pause, bounded Fix Run, duplicate resume, and interrupted high-impact recovery have all been observed. No Java fixture commit, push, or merge was performed.
