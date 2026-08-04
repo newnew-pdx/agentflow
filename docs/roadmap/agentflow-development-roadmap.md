@@ -770,7 +770,13 @@ Gate A 通过标准：
 
 ## Step24：工作流事件日志与保守恢复
 
-**Status:** Planned
+**Status:** Completed
+
+### Verification outcome (2026-08-04)
+
+- Added append-only per-run workflow events with UUID attempt IDs and conservative recovery decisions.
+- Executor invocation records started and terminal events; unfinished workspace-write Codex attempts pause as uncertain.
+- `npm test` passed with 34 tests and `npm run typecheck` passed in a normal Windows PowerShell terminal.
 
 ### Goal
 
@@ -1710,6 +1716,6 @@ Export
 
 ```text
 Current active step: None
-Next candidate step: Step24
-Next action: Implement workflow event logging and conservative recovery.
+Next candidate step: Step25
+Next action: Implement the structured Action Engine on top of Step24 events.
 ```
