@@ -1,8 +1,8 @@
 # AgentFlow Development Roadmap
 
 Status: Active  
-Current implemented baseline: Step0–Step22  
-Current roadmap entry point: Step23  
+Current implemented baseline: Step0–Step25  
+Current roadmap entry point: Step26  
 Primary goal: Personal development workflow tool  
 Secondary goal: Demonstrable engineering project  
 Last updated: 2026-08-04
@@ -852,7 +852,7 @@ Action Engine 不能只依赖最终 state.json 推测外部进程是否已执行
 
 ## Step25：结构化 Action Engine
 
-**Status:** Planned
+**Status:** Completed (2026-08-04)
 
 ### Goal
 
@@ -1715,7 +1715,7 @@ Export
 ## Current entry point
 
 ```text
-Current active step: None
-Next candidate step: Step25
-Next action: Implement the structured Action Engine on top of Step24 events.
+Current active step: Step26
+Next candidate step: Gate B (after Step26 verification and merge)
+Next action: Automate the local Codex-to-review-prompt continuation after the explicit workspace-write gate.
 ```

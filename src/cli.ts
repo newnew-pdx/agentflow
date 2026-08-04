@@ -1,11 +1,13 @@
 import { Command } from 'commander';
 import { approveCommand } from './commands/approve.js';
+import { advanceCommand } from './commands/advance.js';
 import { buildContextCommand } from './commands/build-context.js';
 import { checkExecutorCommand } from './commands/check-executor.js';
 import { checkpointCommand } from './commands/checkpoint.js';
 import { createFixCommand } from './commands/create-fix.js';
 import { createReplanCommand } from './commands/create-replan.js';
 import { exportTaskCommand } from './commands/export-task.js';
+import { flowCommand } from './commands/flow.js';
 import { gitCheckCommand } from './commands/git-check.js';
 import { importCandidateCommand } from './commands/import-candidate.js';
 import { importReviewCommand } from './commands/import-review.js';
@@ -19,6 +21,7 @@ import { nextActionCommand } from './commands/next-action.js';
 import { pilotReportCommand } from './commands/pilot-report.js';
 import { planCommand } from './commands/plan.js';
 import { runExecutorCommand } from './commands/run-executor.js';
+import { resumeCommand } from './commands/resume.js';
 import { showReviewCommand } from './commands/show-review.js';
 import { statusCommand } from './commands/status.js';
 import { validateCommand } from './commands/validate.js';
@@ -167,6 +170,25 @@ export function createCli(): Command {
     .description('Recommend the next manual AgentFlow command for a Step')
     .argument('<stepId>', 'Step ID, for example S001')
     .action(nextActionCommand);
+
+  program
+    .command('advance')
+    .description('Execute one locally safe workflow action, or report a required manual gate')
+    .argument('<stepId>', 'Step ID, for example S001')
+    .action(advanceCommand);
+
+  program
+    .command('resume')
+    .description('Conservatively resume one safe workflow action using its event history')
+    .argument('<stepId>', 'Step ID, for example S001')
+    .action(resumeCommand);
+
+  program
+    .command('flow')
+    .description('Execute bounded safe workflow actions until a manual gate is reached')
+    .argument('<stepId>', 'Step ID, for example S001')
+    .option('--max-actions <count>', 'maximum safe actions to execute', '10')
+    .action(flowCommand);
 
   program
     .command('build-context')

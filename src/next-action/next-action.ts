@@ -32,8 +32,8 @@ export async function getNextAction(stepId: string): Promise<NextActionRecommend
       status: state.status,
       runId,
       commands: [
-        'git add .',
         'git status --short',
+        `Read .agent/steps/${stepId}/runs/${runId}/checkpoint-summary.md and run only its exact scoped git add command.`,
         `git commit -m "$(cat .agent/steps/${stepId}/runs/${runId}/commit-message.txt)"`,
       ],
       note: ['PowerShell 下不一定支持上述 shell substitution；也可以复制 commit-message.txt 的内容作为提交信息。'],
