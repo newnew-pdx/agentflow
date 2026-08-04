@@ -1,6 +1,6 @@
 # Gate B: Java Local Continuation Pilot
 
-**Status:** Blocked by external Codex CLI/model compatibility.
+**Status:** In progress — real success path passed; review-gated cases remain.
 
 ## Scope and isolation
 
@@ -22,8 +22,21 @@
 - Step26 verification: `npm run typecheck`, `npm test` (38 passing), build, and `codex-flow --help`.
 - Gate B protected the approval hash, explicit workspace-write confirmation, high-impact event record, and pause behavior.
 
-## Blocker and resume condition
+## Resolved external blocker
 
-No product design decision is needed. Upgrade the local Codex app/CLI, or configure a model supported by the installed CLI. Then rerun the clean retry from `EXPORTED` with `codex-flow S001 --confirm`; do not reuse the first worktree's approval state.
+The user authorized `codex update`; the CLI upgraded from `0.143.0` to `0.146.0` and remained logged in. The compatibility failure is resolved.
 
-Gate B is not passed. Success path, candidate ambiguity/verification failure, resume, duplicate-resume, and Fix Run evidence remain outstanding.
+## Real success-path result
+
+The clean retry completed its explicitly confirmed local continuation:
+
+`Codex → unique ExecutionResult import → Maven test → Maven verify → Git evidence → Web Review Prompt`
+
+- Codex completed with exit code 0 and changed only `docs/agentflow-gate-b.md`.
+- `mvn test` passed in 19.5 seconds and `mvn verify` passed in 46.6 seconds.
+- `git-check` completed without sensitive-file warnings; the pre-existing AgentFlow control-state baseline remains intentionally mixed and therefore cannot authorize a checkpoint.
+- `web-review-request.md` was generated. No review verdict, checkpoint, commit, push, or merge was automated.
+
+## Remaining Gate B cases
+
+Gate B is not passed yet. It still needs candidate-ambiguity/verification-failure pause evidence, process-interruption and duplicate-resume evidence, and a Fix Run through the local continuation. The Fix Run requires a human Web Review verdict (or explicit authorization to use a synthetic test verdict); this gate will not be impersonated automatically.
